@@ -34,7 +34,8 @@ public static class MedievalGameBuilder
         BuildGround(world);
         BuildRoads(world);
         BuildVillage(world);
-        BuildPlayer(world);
+        BuildTower(world, new Vector3(0, 0, 91f));
+        BuildPreviewCamera(world);
 
         EditorSceneManager.MarkSceneDirty(scene);
         const string scenePath = "Assets/Scenes/BATTLE_CLUBS_Medieval_Exploration.unity";
@@ -85,10 +86,30 @@ public static class MedievalGameBuilder
 
     private static void BuildRoads(GameObject root)
     {
-        Plane(root,"Estrada_Principal",new Vector3(0,-.045f,34f),new Vector3(1.15f,1f,8.5f),"brick");
-        Plane(root,"Praca_Central",new Vector3(0,-.035f,26f),new Vector3(2.8f,1f,1.8f),"stone");
-        Plane(root,"Caminho_Lateral_Esquerdo",new Vector3(-13,-.04f,40f),new Vector3(.65f,1f,5.5f),"stone");
-        Plane(root,"Caminho_Lateral_Direito",new Vector3(13,-.04f,43f),new Vector3(.65f,1f,5.5f),"stone");
+        // Caminho feito com módulos reais de piso do pacote, não com planos coloridos.
+        var path = new GameObject("Rua_Central_Pedra_Irregular");
+        path.transform.SetParent(root.transform, false);
+        for (int i = 0; i < 37; i++)
+        {
+            float z = 12f + i * 2f;
+            float x = Mathf.Sin(i * .22f) * 2.6f;
+            Place("Floor_UnevenBrick", path, new Vector3(x - 1f, -.025f, z), Quaternion.identity, "stone", true);
+            Place("Floor_UnevenBrick", path, new Vector3(x + 1f, -.025f, z), Quaternion.identity, "stone", true);
+        }
+        var square = new GameObject("Praca_Central_Pavimentada");
+        square.transform.SetParent(root.transform, false);
+        for (int x = -2; x <= 2; x++)
+            for (int z = -2; z <= 2; z++)
+                Place("Floor_UnevenBrick", square, new Vector3(x * 2f, -.02f, 27f + z * 2f),
+                    Quaternion.identity, "stone", true);
+        // Pequenos acessos laterais também usam módulos de piso originais.
+        for (int i = 0; i < 10; i++)
+        {
+            Place("Floor_Brick", root, new Vector3(-13f, -.02f, 32f + i * 2f),
+                Quaternion.identity, "brick", true);
+            Place("Floor_Brick", root, new Vector3(13f, -.02f, 35f + i * 2f),
+                Quaternion.identity, "brick", true);
+        }
     }
 
     private static void Plane(GameObject parent,string name,Vector3 pos,Vector3 scale,string mat)
@@ -108,6 +129,49 @@ public static class MedievalGameBuilder
         BuildHouse(world,"Casa_06_Pequena",new Vector3(0,0,69),2,false,false);
         BuildProps(world);
         BuildFences(world);
+    }
+
+    private static void BuildTower(GameObject world, Vector3 origin)
+    {
+        var tower = new GameObject("Torre_Medieval_de_Pedra");
+        tower.transform.SetParent(world.transform, false);
+        tower.transform.position = origin;
+        const int sides = 12;
+        const float radius = 3.65f;
+        const float floorHeight = 3.12f;
+        for (int level = 0; level < 2; level++)
+        {
+            for (int side = 0; side < sides; side++)
+            {
+                float angle = side * Mathf.PI * 2f / sides;
+                Vector3 p = new Vector3(Mathf.Sin(angle) * radius,
+                    level * floorHeight + 1.56f, Mathf.Cos(angle) * radius);
+                Quaternion rotation = Quaternion.Euler(0f, side * 30f, 0f);
+                string wall = (level == 0 && side == 0)
+                    ? "Wall_UnevenBrick_Door_Round"
+                    : (level == 1 && side % 3 == 0
+                        ? "Wall_UnevenBrick_Window_Wide_Round"
+                        : "Wall_UnevenBrick_Straight");
+                Place(wall, tower, p, rotation, "stone", true);
+            }
+        }
+        Place("Roof_Tower_RoundTiles", tower, new Vector3(0f, floorHeight * 2f + 1.2f, 0f),
+            Quaternion.identity, "roof", true);
+        Place("Stairs_Exterior_Straight", tower, new Vector3(0f, .45f, radius + 1.4f),
+            Quaternion.identity, "stone", true);
+    }
+
+    private static void BuildPreviewCamera(GameObject world)
+    {
+        var cameraObject = new GameObject("Camera_Visao_Geral_da_Vila");
+        cameraObject.transform.SetParent(world.transform, false);
+        cameraObject.transform.position = new Vector3(31f, 24f, -12f);
+        cameraObject.transform.LookAt(new Vector3(0f, 5f, 48f));
+        var camera = cameraObject.AddComponent<Camera>();
+        camera.tag = "MainCamera";
+        camera.fieldOfView = 55f;
+        camera.farClipPlane = 260f;
+        cameraObject.AddComponent<AudioListener>();
     }
 
     private static void BuildHouse(GameObject world,string name,Vector3 origin,int floors,bool balcony,bool stairs)
@@ -204,7 +268,8 @@ public static class MedievalGameBuilder
         Vector3 target=parent.transform.TransformPoint(localPos);
         Bounds b; if(GetBounds(instance,out b)) instance.transform.position+=target-b.center;
         else instance.transform.localPosition=localPos;
-        Apply(instance,material);
+        // Preserva os materiais importados nos FBX; não substitui a aparência original
+        // por um único material aplicado sobre a casa inteira.
         if(collider) AddModelColliders(instance);
         return instance;
     }
