@@ -80,7 +80,8 @@ public static class MedievalGameBuilder
         var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Terreno_Grama"; ground.transform.SetParent(root.transform,false);
         ground.transform.position = new Vector3(0,-.12f,38f); ground.transform.localScale = new Vector3(12f,1f,15f);
-        Apply(ground, "plaster");
+        // Usa a textura de terreno que já existe no pacote, em vez da textura de parede.
+        Apply(ground, "terrain");
         ground.GetComponent<Collider>().name = "Colisao_Terreno";
     }
 
@@ -335,6 +336,7 @@ public static class MedievalGameBuilder
         string baseName=key switch {
             "roof"=>"T_RoundTiles_BaseColor","wood"=>"T_WoodTrim_BaseColor",
             "plaster"=>"T_Plaster_BaseColor","stone"=>"T_RockTrim_BaseColor",
+            "terrain"=>"T_Noise_Terrain",
             _=>"T_UnevenBrick_BaseColor"};
         string basePath=FindTexturePath(baseName), normalPath=FindTexturePath(baseName.Replace("BaseColor","Normal"));
         if(string.IsNullOrEmpty(basePath)){Debug.LogWarning("[MedievalWorld] Textura ausente: "+baseName);return null;}
