@@ -121,12 +121,14 @@ public static class MedievalGameBuilder
     private static void BuildVillage(GameObject world)
     {
         // Casa principal de três andares; demais casas usam a mesma linguagem arquitetônica.
-        BuildHouse(world,"Casa_01_Grande",new Vector3(0,0,22),3,true,true);
-        BuildHouse(world,"Casa_02_Mercador",new Vector3(-13,0,34),2,true,false);
-        BuildHouse(world,"Casa_03_Artesao",new Vector3(13,0,37),2,false,false);
-        BuildHouse(world,"Casa_04_Pedra",new Vector3(-15,0,53),2,false,true);
-        BuildHouse(world,"Casa_05_Madeira",new Vector3(14,0,57),2,true,false);
-        BuildHouse(world,"Casa_06_Pequena",new Vector3(0,0,69),2,false,false);
+        // Composição baseada na referência: fachadas grandes enquadram a rua,
+        // construções menores conduzem o olhar até a torre ao fundo.
+        BuildHouse(world,"Casa_01_Grande_Esquerda",new Vector3(-13,0,34),3,true,true);
+        BuildHouse(world,"Casa_02_Mercador_Esquerda_Fundo",new Vector3(-14,0,58),2,true,false);
+        BuildHouse(world,"Casa_03_Artesao_Direita",new Vector3(13,0,37),3,true,true);
+        BuildHouse(world,"Casa_04_Pedra_Centro_Fundo",new Vector3(-2,0,72),2,false,true);
+        BuildHouse(world,"Casa_05_Madeira_Direita_Fundo",new Vector3(14,0,61),2,true,false);
+        BuildHouse(world,"Casa_06_Pequena_Centro",new Vector3(2,0,82),2,false,false);
         BuildProps(world);
         BuildFences(world);
     }
@@ -165,11 +167,12 @@ public static class MedievalGameBuilder
     {
         var cameraObject = new GameObject("Camera_Visao_Geral_da_Vila");
         cameraObject.transform.SetParent(world.transform, false);
-        cameraObject.transform.position = new Vector3(31f, 24f, -12f);
-        cameraObject.transform.LookAt(new Vector3(0f, 5f, 48f));
+        // Enquadramento frontal pela rua, com as casas grandes nas duas laterais.
+        cameraObject.transform.position = new Vector3(0f, 13f, -18f);
+        cameraObject.transform.LookAt(new Vector3(0f, 7f, 53f));
         var camera = cameraObject.AddComponent<Camera>();
         camera.tag = "MainCamera";
-        camera.fieldOfView = 55f;
+        camera.fieldOfView = 52f;
         camera.farClipPlane = 260f;
         cameraObject.AddComponent<AudioListener>();
     }
