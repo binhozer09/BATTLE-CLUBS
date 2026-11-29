@@ -17,12 +17,12 @@ namespace BattleClubs.Editor
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(obsoleteTestScene) != null)
                 AssetDatabase.DeleteAsset(obsoleteTestScene);
 
-            // Generate the single main entry scene used by the Android build.
-            BattleClubsFullSceneBuilder.CreateMainGameScene();
+            // Generate the medieval village scene currently under development.
+            MedievalGameBuilder.BuildWorld();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            string mainScene = BattleClubsFullSceneBuilder.ScenePath;
+            const string mainScene = "Assets/Scenes/BATTLE_CLUBS_Medieval_Exploration.unity";
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(mainScene, true) };
             string[] scenes = EditorBuildSettings.scenes
                 .Where(scene => scene.enabled)
