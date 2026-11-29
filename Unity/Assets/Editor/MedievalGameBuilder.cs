@@ -42,7 +42,7 @@ public static class MedievalGameBuilder
         if (!EditorSceneManager.SaveScene(scene, scenePath)) throw new Exception("Falha ao salvar " + scenePath);
         AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
-        Debug.Log("[MEDIEVAL WORLD] Cena salva: " + scenePath + " | modelos ausentes: " + missing + " | casas: 6 | origem de modelos: FBX/OBJ");
+        Debug.Log("[MEDIEVAL WORLD] Cena salva: " + scenePath + " | modelos ausentes: " + missing + " | casas: cottage GLB + 5 modulares | origem: GLB/FBX/OBJ");
         Selection.activeGameObject = world;
         SceneView.lastActiveSceneView?.FrameSelected();
     }
@@ -124,7 +124,7 @@ public static class MedievalGameBuilder
         // Casa principal de três andares; demais casas usam a mesma linguagem arquitetônica.
         // Composição baseada na referência: fachadas grandes enquadram a rua,
         // construções menores conduzem o olhar até a torre ao fundo.
-        BuildHouse(world,"Casa_01_Grande_Esquerda",new Vector3(-13,0,34),3,true,true);
+        BuildImportedCottage(world, new Vector3(-13,0,34));
         BuildHouse(world,"Casa_02_Mercador_Esquerda_Fundo",new Vector3(-14,0,58),2,true,false);
         BuildHouse(world,"Casa_03_Artesao_Direita",new Vector3(13,0,37),3,true,true);
         BuildHouse(world,"Casa_04_Pedra_Centro_Fundo",new Vector3(-2,0,72),2,false,true);
@@ -132,6 +132,37 @@ public static class MedievalGameBuilder
         BuildHouse(world,"Casa_06_Pequena_Centro",new Vector3(2,0,82),2,false,false);
         BuildProps(world);
         BuildFences(world);
+    }
+
+
+    private static void BuildImportedCottage(GameObject world, Vector3 origin)
+    {
+        const string assetPath = ROOT + "/Imported/Casa-Medieval/thatched-storybook-cottage.glb";
+        AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+        if (prefab == null)
+            throw new Exception("A casa GLB não foi importada pelo glTFast: " + assetPath);
+
+        var house = PrefabUtility.InstantiatePrefab(prefab) as GameObject;
+        if (house == null) house = UnityEngine.Object.Instantiate(prefab);
+        house.name = "Casa_01_Cottage_Palha_Modelo_Original";
+        house.transform.SetParent(world.transform, false);
+
+        Bounds bounds;
+        if (!GetBounds(house, out bounds) || bounds.size.x <= 0.001f || bounds.size.z <= 0.001f)
+            throw new Exception("O modelo GLB foi importado, mas não possui malhas visíveis.");
+
+        float footprint = Mathf.Max(bounds.size.x, bounds.size.z);
+        float scale = 8.5f / footprint;
+        house.transform.localScale = Vector3.one * scale;
+        if (!GetBounds(house, out bounds))
+            throw new Exception("Não foi possível calcular as dimensões da casa importada.");
+
+        house.transform.position += new Vector3(origin.x - bounds.center.x,
+            origin.y - bounds.min.y, origin.z - bounds.center.z);
+        AddModelColliders(house);
+        Debug.Log("[MedievalWorld] Casa GLB original colocada: " + assetPath +
+            " | escala aplicada: " + scale.ToString("F3"));
     }
 
     private static void BuildTower(GameObject world, Vector3 origin)
