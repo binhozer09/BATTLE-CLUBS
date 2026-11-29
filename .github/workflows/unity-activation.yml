@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/medieval-village-photo-layout
     paths:
       - 'Unity/**'
       - '.github/workflows/unity-activation.yml'
@@ -83,7 +84,7 @@ jobs:
             -nographics \
             -accept-apiupdate \
             -projectPath "$GITHUB_WORKSPACE/Unity" \
-            -executeMethod BattleClubs.Editor.BattleClubsAndroidCI.BuildAndroid \
+            -executeMethod BattleClubs.Editor.ExplorationSceneBuilder.BuildAndroid \
             -logFile "$GITHUB_WORKSPACE/unity-build.log" \
             -quit
 
