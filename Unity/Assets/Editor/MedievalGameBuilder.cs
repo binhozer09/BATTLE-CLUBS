@@ -259,7 +259,6 @@ public static class MedievalGameBuilder
         var camObj=new GameObject("Main Camera"); camObj.tag="MainCamera"; camObj.transform.SetParent(camRoot.transform,false);
         camObj.transform.localPosition=new Vector3(0,.5f,-5.5f); camObj.transform.localRotation=Quaternion.identity;
         camObj.AddComponent<Camera>(); camObj.AddComponent<AudioListener>();
-        player.AddComponent<MedievalThirdPersonController>();
     }
 
     private static GameObject Place(string name,GameObject parent,Vector3 localPos,Quaternion localRot,string material,bool collider)
