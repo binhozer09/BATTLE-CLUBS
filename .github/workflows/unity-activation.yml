@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/medieval-village-photo-layout
     paths:
       - 'Unity/**'
       - '.github/workflows/unity-activation.yml'
