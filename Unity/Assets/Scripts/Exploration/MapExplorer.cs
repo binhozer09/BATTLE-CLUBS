@@ -28,6 +28,7 @@ namespace BattleClubs.Exploration
         private float yaw;
         private float pitch = 12f;
         private Vector2 moveTouch;
+        private Vector2 moveStart;
         private int moveFinger = -1;
         private int lookFinger = -1;
         private Vector2 lastLook;
@@ -103,9 +104,10 @@ namespace BattleClubs.Exploration
             foreach (var c in player.GetComponentsInChildren<Collider>(true)) Destroy(c);
             controller = player.GetComponent<CharacterController>();
             if (controller == null) controller = player.AddComponent<CharacterController>();
-            controller.height = 1.75f;
-            controller.radius = 0.32f;
-            controller.center = new Vector3(0f, 0.88f, 0f);
+            float inverseScale = 1f / Mathf.Max(0.01f, player.transform.lossyScale.y);
+            controller.height = 1.75f * inverseScale;
+            controller.radius = 0.32f * inverseScale;
+            controller.center = new Vector3(0f, 0.88f * inverseScale, 0f);
             controller.stepOffset = 0.3f;
             controller.slopeLimit = 48f;
 
@@ -158,12 +160,12 @@ namespace BattleClubs.Exploration
                 Touch t = Input.GetTouch(i);
                 if (t.position.x < Screen.width * 0.48f)
                 {
-                    if (t.phase == TouchPhase.Began) moveFinger = t.fingerId;
+                    if (t.phase == TouchPhase.Began) { moveFinger = t.fingerId; moveStart = t.position; }
                     if (t.fingerId == moveFinger)
                     {
                         if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
                         { moveFinger = -1; moveTouch = Vector2.zero; }
-                        else moveTouch = Vector2.ClampMagnitude((t.position - new Vector2(Screen.width * 0.22f, Screen.height * 0.22f)) / 110f, 1f);
+                        else moveTouch = Vector2.ClampMagnitude((t.position - moveStart) / 95f, 1f);
                     }
                 }
             }
