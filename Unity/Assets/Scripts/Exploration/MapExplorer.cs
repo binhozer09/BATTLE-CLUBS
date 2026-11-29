@@ -150,6 +150,9 @@ namespace BattleClubs.Exploration
             FollowCamera();
         }
 
+        private Vector2 JoystickCenter => new Vector2(112f, 112f);
+        private const float JoystickRadius = 88f;
+
         private Vector2 ReadMovement()
         {
             Vector2 value = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
@@ -158,18 +161,52 @@ namespace BattleClubs.Exploration
             for (int i = 0; i < Input.touchCount; i++)
             {
                 Touch t = Input.GetTouch(i);
-                if (t.position.x < Screen.width * 0.48f)
+                if (t.phase == TouchPhase.Began && moveFinger == -1 &&
+                    Vector2.Distance(t.position, JoystickCenter) <= JoystickRadius + 30f)
                 {
-                    if (t.phase == TouchPhase.Began) { moveFinger = t.fingerId; moveStart = t.position; }
-                    if (t.fingerId == moveFinger)
+                    moveFinger = t.fingerId;
+                    moveStart = JoystickCenter;
+                    moveTouch = Vector2.ClampMagnitude((t.position - moveStart) / JoystickRadius, 1f);
+                }
+
+                if (t.fingerId == moveFinger)
+                {
+                    if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
                     {
-                        if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
-                        { moveFinger = -1; moveTouch = Vector2.zero; }
-                        else moveTouch = Vector2.ClampMagnitude((t.position - moveStart) / 95f, 1f);
+                        moveFinger = -1;
+                        moveTouch = Vector2.zero;
+                    }
+                    else
+                    {
+                        moveTouch = Vector2.ClampMagnitude((t.position - moveStart) / JoystickRadius, 1f);
                     }
                 }
             }
             return moveTouch;
+        }
+
+        private void OnGUI()
+        {
+            if (player == null) return;
+            float scale = Mathf.Clamp(Screen.width / 900f, 0.8f, 1.35f);
+            float radius = JoystickRadius * scale;
+            Vector2 center = new Vector2(112f * scale, 112f * scale);
+            Rect outer = new Rect(center.x - radius, Screen.height - center.y - radius,
+                                  radius * 2f, radius * 2f);
+            GUI.Box(outer, "MOVER");
+
+            Vector2 knobOffset = moveTouch * (radius * 0.58f);
+            Rect knob = new Rect(center.x - 27f * scale + knobOffset.x,
+                                 Screen.height - center.y - 27f * scale - knobOffset.y,
+                                 54f * scale, 54f * scale);
+            GUI.Box(knob, "●");
+
+            GUIStyle hint = new GUIStyle(GUI.skin.label);
+            hint.alignment = TextAnchor.MiddleCenter;
+            hint.fontSize = Mathf.RoundToInt(15f * scale);
+            hint.normal.textColor = Color.white;
+            GUI.Label(new Rect(Screen.width - 260f, Screen.height - 66f, 245f, 34f),
+                      "ARRASTE AQUI PARA OLHAR", hint);
         }
 
         private void ReadLook()
