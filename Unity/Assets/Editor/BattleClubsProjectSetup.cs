@@ -121,7 +121,7 @@ public static class BattleClubsProjectSetup
         PlayerSettings.companyName = "BattleClubs";
         PlayerSettings.productName = "Ilha Final";
         PlayerSettings.SetApplicationIdentifier(
-            BuildTargetGroup.Android, "com.battleclubs.ilha-final");
+            BuildTargetGroup.Android, "com.battleclubs.ilhafinal");
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.SetScriptingBackend(
@@ -157,6 +157,7 @@ public static class BattleClubsProjectSetup
 
     static void AutoGenerateIfSceneMissing()
     {
+        if (Application.isBatchMode) return;
         if (autoGenerateAttempted) return;
         autoGenerateAttempted = true;
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
