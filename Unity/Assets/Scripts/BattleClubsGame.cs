@@ -227,6 +227,7 @@ namespace BattleClubs
         int kills;
         int placement;
         float damageFlash;
+        float spawnProtection; // segundos sem dano de bots no inicio
         float hitmarkerTimer;
         string message = "";
         float messageTimer;
@@ -296,6 +297,7 @@ namespace BattleClubs
             {
                 camYaw = playerYaw;
                 camPitch = 14f;
+                spawnProtection = 8f;
             }
         }
 
@@ -694,7 +696,7 @@ namespace BattleClubs
             // Materiais do mundo (reutilizados em tudo)
             // Grama real e seca (sparse_grass): tint verde leve para tropical.
             MakeRealMaterial("grass", "grass", grassTex, grassN,
-                new Color(0.72f, 1.12f, 0.62f), 0.05f, 0f, new Vector2(60f, 60f), 0.55f);
+                new Color(0.42f, 1.30f, 0.42f), 0.05f, 0f, new Vector2(60f, 60f), 0.55f);
             MakeRealMaterial("sand", "sand", sandTex, sandN, Color.white, 0.08f, 0f,
                 new Vector2(24f, 24f), 0.5f);
             MakeMaterial("dirt", dirtTex, null, Color.white, 0.03f, 0f, new Vector2(18f, 18f));
@@ -1157,14 +1159,19 @@ namespace BattleClubs
                     float gv = z * 0.22f; gv -= Mathf.Floor(gv);
                     // Grama real e seca: mesmo tint verde do material "grass",
                     // modulado pela mancha larga "n" para nao ficar uniforme.
+                    // Tint verde forte + mistura com verde saturado: a
+                    // textura real (sparse_grass) e seca/amarelada e sem
+                    // isso a ilha inteira parecia deserto no celular.
                     grass = grassReal.GetPixelBilinear(gu, gv) *
-                        new Color(0.72f, 1.12f, 0.62f) * (0.82f + n * 0.36f);
+                        new Color(0.40f, 1.32f, 0.40f) * (0.85f + n * 0.35f);
+                    grass = Color.Lerp(grass,
+                        new Color(0.16f, 0.46f, 0.15f), 0.45f);
                     sand = sandReal.GetPixelBilinear(gu, gv) * (0.92f + n * 0.16f);
                 }
                 Color dirt = new Color(0.50f, 0.38f, 0.24f);
                 Color rock = new Color(0.48f, 0.47f, 0.45f);
                 Color c = grass;
-                c = Color.Lerp(sand, c, Mathf.SmoothStep(0.7f, 2.0f, h));
+                c = Color.Lerp(sand, c, Mathf.SmoothStep(-0.2f, 0.9f, h)); // areia so na praia
                 if (h < 0.35f) c = Color.Lerp(new Color(0.55f, 0.50f, 0.36f), sand,
                     Mathf.SmoothStep(-1.5f, 0.35f, h));
                 // Caminho principal: curva suave da vila (z=40) ate a praia (z=-170)
@@ -1174,11 +1181,11 @@ namespace BattleClubs
                     c = Color.Lerp(dirt, c, Mathf.SmoothStep(2.6f, 5.2f, pathDist));
                 // Terreiro de terra batida da vila
                 float villageDist = Vector2.Distance(new Vector2(x, z), new Vector2(0f, -8f));
-                c = Color.Lerp(Color.Lerp(dirt, grass, 0.35f), c,
-                    Mathf.SmoothStep(16f, 34f, villageDist));
+                c = Color.Lerp(Color.Lerp(dirt, grass, 0.78f), c,
+                    Mathf.SmoothStep(10f, 24f, villageDist));
                 c = Color.Lerp(c, rock, Mathf.SmoothStep(1.1f, 2.4f, slope));
-                c = Color.Lerp(c, dirt, Mathf.SmoothStep(0.72f, 0.9f,
-                    Fbm(x * 0.03f + 90f, z * 0.03f, 3)) * 0.5f);
+                c = Color.Lerp(c, dirt, Mathf.SmoothStep(0.80f, 0.95f,
+                    Fbm(x * 0.03f + 90f, z * 0.03f, 3)) * 0.25f);
                 return c * (0.92f + Grain(u, v, 512f, 13f) * 0.16f);
             });
             paint.wrapMode = TextureWrapMode.Clamp;
