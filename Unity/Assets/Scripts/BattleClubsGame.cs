@@ -277,9 +277,9 @@ namespace BattleClubs
 
         void Start()
         {
+            BuildEnvironment();
             BuildMaterials();
             BuildMeshes();
-            BuildEnvironment();
             BuildWorld();
             SpawnLoot();
             SpawnPlayerAndBots();
