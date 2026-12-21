@@ -109,6 +109,7 @@ public static class BattleClubsProjectSetup
         }
 
         EnsureShadersIncluded();
+        EnsureStandardShaderInBuild();
         CreateScene();
         Debug.Log("[BattleClubs] Cena pronta em " + ScenePath);
     }
@@ -211,6 +212,26 @@ public static class BattleClubsProjectSetup
         }
         serialized.ApplyModifiedProperties();
         AssetDatabase.SaveAssets();
+    }
+
+    // Material de referencia em Resources usando o Standard com as keywords
+    // que o jogo liga em runtime: garante shader + variantes no APK.
+    static void EnsureStandardShaderInBuild()
+    {
+        const string dir = "Assets/Resources";
+        const string path = dir + "/StandardRef.mat";
+        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+        if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+        Shader shader = Shader.Find("Standard");
+        if (shader == null) return;
+        var mat = new Material(shader);
+        mat.EnableKeyword("_NORMALMAP");
+        mat.EnableKeyword("_EMISSION");
+        mat.EnableKeyword("_ALPHABLEND_ON");
+        mat.EnableKeyword("_OCCLUSIONMAP");
+        AssetDatabase.CreateAsset(mat, path);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[BattleClubs] Material de referencia Standard criado.");
     }
 
     static void AutoGenerateIfSceneMissing()
