@@ -112,6 +112,49 @@ public static class BattleClubsProjectSetup
         Debug.Log("[BattleClubs] Cena pronta em " + ScenePath);
     }
 
+    // Chamado pelo workflow completo (Unity CLI): gera a cena e compila o
+    // APK Android em Unity/Build/Android/BATTLE-CLUBS.apk.
+    public static void BuildAndroidForCI()
+    {
+        GenerateForCI();
+
+        PlayerSettings.companyName = "BattleClubs";
+        PlayerSettings.productName = "Ilha Final";
+        PlayerSettings.SetApplicationIdentifier(
+            BuildTargetGroup.Android, "com.battleclubs.ilha-final");
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+        PlayerSettings.SetScriptingBackend(
+            BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+
+        string outputDir = Path.GetFullPath(
+            Path.Combine(Application.dataPath, "../Build/Android"));
+        Directory.CreateDirectory(outputDir);
+        string apkPath = Path.Combine(outputDir, "BATTLE-CLUBS.apk");
+
+        var options = new BuildPlayerOptions
+        {
+            scenes = new[] { ScenePath },
+            locationPathName = apkPath,
+            target = BuildTarget.Android,
+            targetGroup = BuildTargetGroup.Android,
+            options = BuildOptions.None
+        };
+
+        UnityEditor.Build.Reporting.BuildReport report =
+            BuildPipeline.BuildPlayer(options);
+        UnityEditor.Build.Reporting.BuildSummary summary = report.summary;
+        Debug.Log("[BattleClubs] Build Android: " + summary.result +
+            " | APK: " + apkPath + " | tamanho: " + summary.totalSize);
+
+        if (summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+        {
+            Debug.LogError("[BattleClubs] Build Android falhou: " + summary.result);
+            EditorApplication.Exit(1);
+        }
+    }
+
     static void AutoGenerateIfSceneMissing()
     {
         if (autoGenerateAttempted) return;
