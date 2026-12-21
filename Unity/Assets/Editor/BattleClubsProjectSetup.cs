@@ -1,25 +1,277 @@
 #if UNITY_EDITOR
+using System;
+using System.IO;
+using System.Net;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using System.IO;
-using BattleClubs;
-public static class BattleClubsProjectSetup {
- public static void GenerateForCI(){
-  Directory.CreateDirectory("Assets/Scenes");
-  var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
-  var root=new GameObject("BATTLE CLUBS GAME");root.AddComponent<BattleClubsGame>();
-  EditorSceneManager.SaveScene(scene,"Assets/Scenes/BattleClubs.unity");
-  EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene("Assets/Scenes/BattleClubs.unity",true)};
-  AssetDatabase.SaveAssets();
- }
- [MenuItem("Battle Clubs/Generate Mobile Scene")]
- public static void Generate(){
-  GenerateForCI();
-  if(!Application.isBatchMode)EditorUtility.DisplayDialog("Battle Clubs","Cena mobile criada. Aperte Play para testar.","OK");
- }
- [InitializeOnLoadMethod] static void FirstOpen(){
-  EditorApplication.delayCall+=()=>{if(!EditorApplication.isPlaying && !File.Exists("Assets/Scenes/BattleClubs.unity"))Generate();};
- }
+using UnityEngine.SceneManagement;
+
+// ILHA FINAL - preparacao do projeto (Editor/CI).
+//
+// Contrato preservado do repositorio: GenerateForCI() e o buildMethod do
+// workflow game-ci (.github/workflows/android-apk.yml). Ele deixa a cena
+// pronta para o builder compilar o APK em seguida.
+//
+// O que ele faz, nesta ordem:
+//   1) Baixa as texturas PBR reais CC0 (Poly Haven, 1K JPG) que faltam para
+//      Assets/Resources/Textures. O repositorio so carrega arquivos de
+//      texto, entao as imagens vem do CDN publico durante o build.
+//      Falha de download NUNCA aborta o build: loga aviso e segue, porque o
+//      jogo tem fallback procedural para cada superficie.
+//   2) Configura a importacao das texturas (normal map, linear, sRGB,
+//      wrap Repeat, compressao padrao mobile).
+//   3) Cria a cena vazia com o componente BattleClubsGame, salva em
+//      Assets/Scenes/BattleClubs.unity e registra em EditorBuildSettings.
+[InitializeOnLoad]
+public static class BattleClubsProjectSetup
+{
+    const string ScenePath = "Assets/Scenes/BattleClubs.unity";
+    const string TexturesAssetDir = "Assets/Resources/Textures";
+    const int DownloadTimeoutMs = 60000;
+
+    static bool autoGenerateAttempted;
+
+    // Arquivo local -> URL direta publica (Poly Haven CDN, CC0, sem token,
+    // sem cookie, sem expiracao). Tabela completa em TEXTURES_SOURCES.md.
+    static readonly string[][] TextureFiles =
+    {
+            new[] { "grass_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_diff_1k.jpg" },
+            new[] { "grass_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_nor_gl_1k.jpg" },
+            new[] { "grass_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_rough_1k.jpg" },
+            new[] { "grass_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_ao_1k.jpg" },
+            new[] { "sand_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_diff_1k.jpg" },
+            new[] { "sand_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_nor_gl_1k.jpg" },
+            new[] { "sand_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_rough_1k.jpg" },
+            new[] { "sand_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_ao_1k.jpg" },
+            new[] { "concrete_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_diff_1k.jpg" },
+            new[] { "concrete_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_nor_gl_1k.jpg" },
+            new[] { "concrete_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_rough_1k.jpg" },
+            new[] { "concrete_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_ao_1k.jpg" },
+            new[] { "wood_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_diff_1k.jpg" },
+            new[] { "wood_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_nor_gl_1k.jpg" },
+            new[] { "wood_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_rough_1k.jpg" },
+            new[] { "wood_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_ao_1k.jpg" },
+            new[] { "metal_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_diff_1k.jpg" },
+            new[] { "metal_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_nor_gl_1k.jpg" },
+            new[] { "metal_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_rough_1k.jpg" },
+            new[] { "metal_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_ao_1k.jpg" },
+            new[] { "brick_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_diff_1k.jpg" },
+            new[] { "brick_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_nor_gl_1k.jpg" },
+            new[] { "brick_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_rough_1k.jpg" },
+            new[] { "brick_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_ao_1k.jpg" },
+            new[] { "plaster_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg" },
+            new[] { "plaster_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_nor_gl_1k.jpg" },
+            new[] { "plaster_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_rough_1k.jpg" },
+            new[] { "plaster_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_ao_1k.jpg" },
+            new[] { "roof_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_diff_1k.jpg" },
+            new[] { "roof_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_1k.jpg" },
+            new[] { "roof_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_rough_1k.jpg" },
+            new[] { "roof_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_ao_1k.jpg" },
+            new[] { "rock_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg" },
+            new[] { "rock_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_nor_gl_1k.jpg" },
+            new[] { "rock_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_rough_1k.jpg" },
+            new[] { "rock_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_ao_1k.jpg" },
+            new[] { "fabric_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_380/hessian_380_diff_1k.jpg" },
+            new[] { "fabric_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_380/hessian_380_nor_gl_1k.jpg" },
+            new[] { "fabric_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_380/hessian_380_rough_1k.jpg" },
+            new[] { "fabric_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_380/hessian_380_ao_1k.jpg" },
+    };
+
+    static BattleClubsProjectSetup()
+    {
+        // Primeira abertura no Editor sem cena: gera uma unica vez por sessao.
+        // DownloadMissingTextures so baixa o que falta, entao nao ha loop de
+        // download a cada abertura.
+        EditorApplication.delayCall += AutoGenerateIfSceneMissing;
+    }
+
+    [MenuItem("Battle Clubs/Generate Mobile Scene")]
+    public static void GenerateFromMenu()
+    {
+        GenerateForCI();
+    }
+
+    // Chamado pelo workflow (buildMethod) e pelo menu acima.
+    public static void GenerateForCI()
+    {
+        try
+        {
+            DownloadMissingTextures();
+            ConfigureTextureImports();
+        }
+        catch (Exception e)
+        {
+            // Textura real e melhoria visual, nao requisito: sem ela o jogo
+            // usa o fallback procedural. Nunca derrubar o build por isso.
+            Debug.LogWarning("[BattleClubs] Texturas reais indisponiveis (" +
+                e.Message + "); o jogo usara o fallback procedural.");
+        }
+
+        CreateScene();
+        Debug.Log("[BattleClubs] Cena pronta em " + ScenePath);
+    }
+
+    static void AutoGenerateIfSceneMissing()
+    {
+        if (autoGenerateAttempted) return;
+        autoGenerateAttempted = true;
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        if (EditorApplication.isCompiling) return;
+        if (EditorSceneManager.GetActiveScene().isDirty) return;
+        string fullScenePath = Path.Combine(Application.dataPath, "Scenes/BattleClubs.unity");
+        if (File.Exists(fullScenePath)) return;
+        Debug.Log("[BattleClubs] Cena nao encontrada; gerando a cena do jogo.");
+        GenerateForCI();
+    }
+
+    static void CreateScene()
+    {
+        string scenesDir = Path.Combine(Application.dataPath, "Scenes");
+        if (!Directory.Exists(scenesDir)) Directory.CreateDirectory(scenesDir);
+
+        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        GameObject root = new GameObject("BATTLE CLUBS GAME");
+        root.AddComponent<BattleClubs.BattleClubsGame>();
+
+        if (!EditorSceneManager.SaveScene(scene, ScenePath))
+            throw new InvalidOperationException("Nao foi possivel salvar " + ScenePath);
+
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene(ScenePath, true)
+        };
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+    }
+
+    static void DownloadMissingTextures()
+    {
+        string dir = Path.Combine(Application.dataPath, "Resources/Textures");
+        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+        try
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        }
+        catch (Exception)
+        {
+            // Alguns runtimes ja negociam TLS moderno sozinhos; seguir mesmo assim.
+        }
+
+        int downloaded = 0;
+        int failed = 0;
+        foreach (string[] entry in TextureFiles)
+        {
+            string fileName = entry[0];
+            string url = entry[1];
+            string dest = Path.Combine(dir, fileName);
+            if (File.Exists(dest) && new FileInfo(dest).Length > 0) continue;
+
+            string tmp = dest + ".tmp";
+            try
+            {
+                using (TimeoutWebClient client = new TimeoutWebClient(DownloadTimeoutMs))
+                {
+                    client.Headers[HttpRequestHeader.UserAgent] = "BattleClubs-UnitySetup/1.0";
+                    client.DownloadFile(url, tmp);
+                }
+                if (!File.Exists(tmp) || new FileInfo(tmp).Length == 0)
+                    throw new IOException("Download vazio: " + url);
+                if (File.Exists(dest)) File.Delete(dest);
+                File.Move(tmp, dest);
+                downloaded++;
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogWarning("[BattleClubs] Falha ao baixar " + fileName +
+                    " (" + e.Message + "); fallback procedural sera usado.");
+                try { if (File.Exists(tmp)) File.Delete(tmp); }
+                catch (Exception) { /* tmp orfao nao quebra nada */ }
+            }
+        }
+
+        if (downloaded > 0 || failed > 0)
+            Debug.Log("[BattleClubs] Texturas reais: " + downloaded +
+                " baixadas, " + failed + " falhas (fallback procedural cobre).");
+        AssetDatabase.Refresh();
+    }
+
+    static void ConfigureTextureImports()
+    {
+        foreach (string[] entry in TextureFiles)
+        {
+            string fileName = entry[0];
+            string assetPath = TexturesAssetDir + "/" + fileName;
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null) continue; // nao baixada: fallback procedural
+
+            bool isNormal = fileName.EndsWith("_nor.jpg", StringComparison.Ordinal);
+            bool isDiffuse = fileName.EndsWith("_diff.jpg", StringComparison.Ordinal);
+            TextureImporterType type = isNormal
+                ? TextureImporterType.NormalMap
+                : TextureImporterType.Default;
+
+            bool changed = false;
+            if (importer.textureType != type) { importer.textureType = type; changed = true; }
+            // Diffuse em sRGB; normal/roughness/AO sao dados lineares.
+            if (importer.sRGBTexture != isDiffuse) { importer.sRGBTexture = isDiffuse; changed = true; }
+            if (importer.wrapMode != TextureWrapMode.Repeat) { importer.wrapMode = TextureWrapMode.Repeat; changed = true; }
+            if (importer.filterMode != FilterMode.Trilinear) { importer.filterMode = FilterMode.Trilinear; changed = true; }
+            if (importer.anisoLevel != 6) { importer.anisoLevel = 6; changed = true; }
+            if (!importer.mipmapEnabled) { importer.mipmapEnabled = true; changed = true; }
+            // So grama/areia ficam legiveis na CPU: o jogo amostra os pixels
+            // delas para pintar o terreno (blend grama/areia por altura).
+            bool wantReadable = fileName == "grass_diff.jpg" || fileName == "sand_diff.jpg";
+            if (importer.isReadable != wantReadable) { importer.isReadable = wantReadable; changed = true; }
+            if (importer.textureCompression != TextureImporterCompression.Compressed)
+            {
+                importer.textureCompression = TextureImporterCompression.Compressed;
+                changed = true;
+            }
+
+            // Android: teto de 1024 (as texturas ja sao 1K) e formato
+            // automatico da plataforma (compressao padrao mobile).
+            TextureImporterPlatformSettings android =
+                importer.GetPlatformTextureSettings("Android");
+            if (!android.overridden || android.maxTextureSize != 1024 ||
+                android.format != TextureImporterFormat.Automatic)
+            {
+                android.name = "Android";
+                android.overridden = true;
+                android.maxTextureSize = 1024;
+                android.format = TextureImporterFormat.Automatic;
+                importer.SetPlatformTextureSettings(android);
+                changed = true;
+            }
+
+            if (changed) importer.SaveAndReimport();
+        }
+        AssetDatabase.Refresh();
+    }
+
+    // WebClient com timeout (a classe base nao expoe Timeout).
+    sealed class TimeoutWebClient : WebClient
+    {
+        readonly int timeoutMs;
+
+        public TimeoutWebClient(int timeoutMs)
+        {
+            this.timeoutMs = timeoutMs;
+        }
+
+        protected override WebRequest GetWebRequest(Uri address)
+        {
+            WebRequest request = base.GetWebRequest(address);
+            if (request != null)
+            {
+                request.Timeout = timeoutMs;
+                HttpWebRequest http = request as HttpWebRequest;
+                if (http != null) http.ReadWriteTimeout = timeoutMs;
+            }
+            return request;
+        }
+    }
 }
 #endif
