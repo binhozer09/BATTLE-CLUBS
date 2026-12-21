@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -48,10 +50,6 @@ public static class BattleClubsProjectSetup
             new[] { "concrete_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cracked_concrete/cracked_concrete_nor_gl_2k.jpg" },
             new[] { "concrete_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_rough_1k.jpg" },
             new[] { "concrete_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cracked_concrete/cracked_concrete_ao_2k.jpg" },
-            new[] { "asphalt_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_asphalt/worn_asphalt_diff_2k.jpg" },
-            new[] { "asphalt_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_asphalt/worn_asphalt_nor_gl_2k.jpg" },
-            new[] { "asphalt_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_rough_1k.jpg" },
-            new[] { "asphalt_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_asphalt/worn_asphalt_ao_2k.jpg" },
             new[] { "wood_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wooden_planks/wooden_planks_diff_2k.jpg" },
             new[] { "wood_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wooden_planks/wooden_planks_nor_gl_2k.jpg" },
             new[] { "wood_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_rough_1k.jpg" },
@@ -64,10 +62,10 @@ public static class BattleClubsProjectSetup
             new[] { "brick_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick_03/red_brick_03_nor_gl_2k.jpg" },
             new[] { "brick_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_rough_1k.jpg" },
             new[] { "brick_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick_03/red_brick_03_ao_2k.jpg" },
-            new[] { "plaster_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_02/white_plaster_02_diff_2k.jpg" },
-            new[] { "plaster_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_02/white_plaster_02_nor_gl_2k.jpg" },
-            new[] { "plaster_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_rough_1k.jpg" },
-            new[] { "plaster_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_02/white_plaster_02_ao_2k.jpg" },
+            new[] { "plaster_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_diff_2k.jpg" },
+            new[] { "plaster_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_nor_gl_2k.jpg" },
+            new[] { "plaster_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_rough_1k.jpg" },
+            new[] { "plaster_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/painted_plaster_wall/painted_plaster_wall_ao_2k.jpg" },
             new[] { "roof_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_diff_2k.jpg" },
             new[] { "roof_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_2k.jpg" },
             new[] { "roof_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_rough_1k.jpg" },
@@ -80,6 +78,16 @@ public static class BattleClubsProjectSetup
             new[] { "fabric_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_380/hessian_380_nor_gl_2k.jpg" },
             new[] { "fabric_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_380/hessian_380_rough_1k.jpg" },
             new[] { "fabric_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_380/hessian_380_ao_2k.jpg" },
+            // Foto real de praia (aerial_beach_01, Poly Haven CC0 2K):
+            // base de cor/espuma das ondas no shader BattleClubs/Water.
+            new[] { "water_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_beach_01/aerial_beach_01_diff_2k.jpg" },
+            // Casa de madeira: tabuas marrons naturais (weathered_brown_planks,
+            // Poly Haven CC0 2K), cor de madeira normal, sem pintura.
+            new[] { "woodhouse_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_diff_2k.jpg" },
+            new[] { "woodhouse_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_nor_gl_2k.jpg" },
+            new[] { "woodhouse_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_rough_1k.jpg" },
+            new[] { "woodhouse_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_ao_2k.jpg" },
+            new[] { "water_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_beach_01/aerial_beach_01_nor_gl_2k.jpg" },
     };
 
     static BattleClubsProjectSetup()
@@ -113,6 +121,8 @@ public static class BattleClubsProjectSetup
         }
 
         EnsureStandardShaderInBuild();
+        EnsureGrassWindShaderInBuild();
+        EnsureWaterShaderInBuild();
         CreateScene();
         Debug.Log("[BattleClubs] Cena pronta em " + ScenePath);
     }
@@ -237,6 +247,52 @@ public static class BattleClubsProjectSetup
         Debug.Log("[BattleClubs] Material de referencia Standard criado.");
     }
 
+    // Mesmo truque do StandardRef para o shader do gramado que balanca:
+    // material em Resources referenciando BattleClubs/GrassWind garante o
+    // shader no APK (sem isso o stripping remove e a grama nao balanca).
+    static void EnsureGrassWindShaderInBuild()
+    {
+        const string dir = "Assets/Resources";
+        const string path = dir + "/GrassWindRef.mat";
+        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+        Shader shader = Shader.Find("BattleClubs/GrassWind");
+        if (shader == null)
+        {
+            Debug.LogWarning("[BattleClubs] Shader BattleClubs/GrassWind " +
+                "nao encontrado (Resources/GrassWind.shader).");
+            return;
+        }
+        Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing != null && existing.shader == shader) return;
+        if (existing != null) AssetDatabase.DeleteAsset(path);
+        var mat = new Material(shader);
+        AssetDatabase.CreateAsset(mat, path);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[BattleClubs] Material de referencia GrassWind criado.");
+    }
+
+    // Mesmo truque do GrassWindRef para o shader da agua do mar.
+    static void EnsureWaterShaderInBuild()
+    {
+        const string dir = "Assets/Resources";
+        const string path = dir + "/WaterRef.mat";
+        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+        Shader shader = Shader.Find("BattleClubs/Water");
+        if (shader == null)
+        {
+            Debug.LogWarning("[BattleClubs] Shader BattleClubs/Water " +
+                "nao encontrado (Resources/Water.shader).");
+            return;
+        }
+        Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing != null && existing.shader == shader) return;
+        if (existing != null) AssetDatabase.DeleteAsset(path);
+        var mat = new Material(shader);
+        AssetDatabase.CreateAsset(mat, path);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[BattleClubs] Material de referencia Water criado.");
+    }
+
     static void AutoGenerateIfSceneMissing()
     {
         if (Application.isBatchMode) return;
@@ -287,6 +343,17 @@ public static class BattleClubsProjectSetup
             File.WriteAllText(marker, "2k");
         }
 
+        // Parede de bloco/tijolo pintada: plaster_* agora e o reboco limpo
+        // painted_plaster_wall (base neutra para pintura colorida). Sem o
+        // marcador, um projeto ja gerado manteria o white_plaster_02 antigo.
+        string paintedMarker = Path.Combine(dir, "textures_painted.version");
+        if (!File.Exists(paintedMarker))
+        {
+            foreach (string old in Directory.GetFiles(dir, "plaster_*.jpg"))
+                File.Delete(old);
+            File.WriteAllText(paintedMarker, "painted");
+        }
+
         try
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
@@ -295,6 +362,16 @@ public static class BattleClubsProjectSetup
         {
             // Alguns runtimes ja negociam TLS moderno sozinhos; seguir mesmo assim.
         }
+
+        // Grama do chao: Grass001 (ambientCG, CC0, 2K) no lugar do
+        // leafy_grass bege. Se falhar, o loop abaixo baixa o leafy_grass
+        // como fallback (entradas grass_* da tabela).
+        DownloadGrass001(dir);
+
+        // Areia da praia: Ground080 (ambientCG, CC0, 2K, escolhida pelo
+        // usuario) no lugar do sand_01. Se falhar, o loop abaixo baixa o
+        // sand_01 como fallback (entradas sand_* da tabela).
+        DownloadGround080(dir);
 
         int downloaded = 0;
         int failed = 0;
@@ -333,6 +410,129 @@ public static class BattleClubsProjectSetup
             Debug.Log("[BattleClubs] Texturas reais: " + downloaded +
                 " baixadas, " + failed + " falhas (fallback procedural cobre).");
         AssetDatabase.Refresh();
+    }
+
+    static void DownloadGrass001(string dir)
+    {
+        DownloadAmbientCG(dir, "Grass001", "grass", "textures_grass001.version",
+            "leafy_grass");
+    }
+
+    static void DownloadGround080(string dir)
+    {
+        DownloadAmbientCG(dir, "Ground080", "sand", "textures_ground080.version",
+            "sand_01");
+    }
+
+    // Baixa o zip 2K de um material ambientCG (CC0) e extrai os 4 mapas
+    // com os nomes locais <prefix>_*. Marcador proprio: sem ele, apaga os
+    // <prefix>_* antigos e tenta de novo; o marcador so e gravado em caso
+    // de sucesso, entao uma falha nao trava a troca para sempre e o loop
+    // da tabela baixa o fallback.
+    static void DownloadAmbientCG(string dir, string assetId, string prefix,
+        string markerName, string fallbackName)
+    {
+        string marker = Path.Combine(dir, markerName);
+        if (File.Exists(marker)) return;
+        foreach (string old in Directory.GetFiles(dir, prefix + "_*.jpg"))
+            File.Delete(old);
+
+        string url = "https://ambientcg.com/get?file=" + assetId + "_2K-JPG.zip";
+        var wanted = new Dictionary<string, string>
+        {
+            { assetId + "_2K-JPG_Color.jpg", prefix + "_diff.jpg" },
+            { assetId + "_2K-JPG_NormalGL.jpg", prefix + "_nor.jpg" },
+            { assetId + "_2K-JPG_AmbientOcclusion.jpg", prefix + "_ao.jpg" },
+            { assetId + "_2K-JPG_Roughness.jpg", prefix + "_rough.jpg" },
+        };
+        string zipPath = Path.Combine(dir, assetId.ToLowerInvariant() + ".zip.tmp");
+        try
+        {
+            using (TimeoutWebClient client = new TimeoutWebClient(180000))
+            {
+                client.Headers[HttpRequestHeader.UserAgent] = "BattleClubs-UnitySetup/1.0";
+                client.DownloadFile(url, zipPath);
+            }
+            int extracted = ExtractZipEntries(zipPath, dir, wanted);
+            if (extracted < wanted.Count)
+                throw new IOException(assetId + " incompleto: " + extracted +
+                    "/" + wanted.Count + " mapas.");
+            File.WriteAllText(marker, assetId.ToLowerInvariant() + "-2k");
+            Debug.Log("[BattleClubs] " + assetId + " 2K (ambientCG) instalada como " +
+                prefix + "_*.");
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[BattleClubs] " + assetId + " indisponivel (" +
+                e.Message + "); usando " + fallbackName + " de fallback.");
+            foreach (string partial in Directory.GetFiles(dir, prefix + "_*.jpg"))
+                File.Delete(partial);
+        }
+        finally
+        {
+            try { if (File.Exists(zipPath)) File.Delete(zipPath); }
+            catch (Exception) { /* tmp orfao nao quebra nada */ }
+        }
+    }
+
+    // Leitor de zip minimo (cabecalhos locais + DeflateStream): evita
+    // depender de System.IO.Compression.FileSystem/ZipFile no Unity.
+    static int ExtractZipEntries(string zipPath, string destDir,
+        Dictionary<string, string> wanted)
+    {
+        int extracted = 0;
+        using (FileStream fs = File.OpenRead(zipPath))
+        using (var reader = new BinaryReader(fs))
+        {
+            while (fs.Position + 30 <= fs.Length)
+            {
+                uint signature = reader.ReadUInt32();
+                if (signature != 0x04034b50) break; // fim dos arquivos locais
+                reader.ReadUInt16(); // versao
+                ushort flags = reader.ReadUInt16();
+                ushort method = reader.ReadUInt16();
+                reader.ReadUInt16(); // hora
+                reader.ReadUInt16(); // data
+                reader.ReadUInt32(); // crc
+                uint compressedSize = reader.ReadUInt32();
+                reader.ReadUInt32(); // tamanho original
+                ushort nameLen = reader.ReadUInt16();
+                ushort extraLen = reader.ReadUInt16();
+                string name = System.Text.Encoding.UTF8.GetString(
+                    reader.ReadBytes(nameLen));
+                fs.Seek(extraLen, SeekOrigin.Current);
+                long dataStart = fs.Position;
+                string baseName = Path.GetFileName(name);
+                string destName;
+                if ((flags & 0x08) == 0 && compressedSize > 0 &&
+                    wanted.TryGetValue(baseName, out destName))
+                {
+                    byte[] compressed = reader.ReadBytes((int)compressedSize);
+                    string dest = Path.Combine(destDir, destName);
+                    if (method == 0)
+                    {
+                        File.WriteAllBytes(dest, compressed);
+                    }
+                    else if (method == 8)
+                    {
+                        using (var input = new MemoryStream(compressed))
+                        using (var deflate = new DeflateStream(input,
+                                   CompressionMode.Decompress))
+                        using (FileStream output = File.Create(dest))
+                        {
+                            deflate.CopyTo(output);
+                        }
+                    }
+                    else
+                    {
+                        throw new IOException("Metodo zip nao suportado: " + method);
+                    }
+                    extracted++;
+                }
+                fs.Seek(dataStart + compressedSize, SeekOrigin.Begin);
+            }
+        }
+        return extracted;
     }
 
     static void ConfigureTextureImports()
