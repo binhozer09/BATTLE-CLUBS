@@ -468,7 +468,7 @@ namespace BattleClubs
             {
                 m.SetTexture("_OcclusionMap", ao);
                 m.SetTextureScale("_OcclusionMap", tiling);
-                m.SetFloat("_OcclusionStrength", 0.85f);
+                m.SetFloat("_OcclusionStrength", 1f);
                 m.EnableKeyword("_OCCLUSIONMAP");
             }
             m.SetFloat("_Glossiness", gloss);
@@ -700,38 +700,38 @@ namespace BattleClubs
             // Materiais do mundo (reutilizados em tudo)
             // Grama real detalhada (leafy_grass) com tint verde tropical.
             MakeRealMaterial("grass", "grass", grassTex, grassN,
-                new Color(0.45f, 1.25f, 0.45f), 0.05f, 0f, new Vector2(140f, 140f), 1.1f);
+                new Color(0.38f, 1.35f, 0.38f), 0.05f, 0f, new Vector2(180f, 180f), 1.4f);
             MakeRealMaterial("sand", "sand", sandTex, sandN, Color.white, 0.08f, 0f,
-                new Vector2(60f, 60f), 1.0f);
+                new Vector2(80f, 80f), 1.2f);
             MakeMaterial("dirt", dirtTex, null, Color.white, 0.03f, 0f, new Vector2(18f, 18f));
             MakeRealMaterial("rock", "rock", rockTex, rockN, Color.white, 0.12f, 0f,
-                new Vector2(4f, 4f), 1.5f);
+                new Vector2(6f, 6f), 1.8f);
             MakeRealMaterial("concrete", "concrete", concreteTex, concreteN, Color.white,
-                0.10f, 0f, new Vector2(6f, 6f), 1.3f);
+                0.10f, 0f, new Vector2(9f, 9f), 1.6f);
             MakeRealMaterial("wood", "wood", woodTex, woodN, Color.white, 0.15f, 0f,
-                new Vector2(3f, 3f), 1.3f);
+                new Vector2(4f, 4f), 1.6f);
             MakeRealMaterial("woodDark", "wood", woodTex, woodN,
-                new Color(0.72f, 0.62f, 0.55f), 0.12f, 0f, new Vector2(2f, 2f), 1.3f);
+                new Color(0.72f, 0.62f, 0.55f), 0.12f, 0f, new Vector2(3f, 3f), 1.6f);
             // Metal enferrujado: pouco metalico (ferrugem nao reflete como metal).
             MakeRealMaterial("metal", "metal", metalTex, metalN,
-                new Color(1.25f, 0.88f, 0.68f), 0.30f, 0.05f,
-                new Vector2(10f, 5f), 1.6f);
+                new Color(1.25f, 0.88f, 0.68f), 0.22f, 0.05f,
+                new Vector2(14f, 7f), 1.9f);
             // Parede = reboco claro real; os clones coloridos (branco/azul/rosa)
             // tingem por cima. Tijolo real vai na chamine e detalhes.
             MakeRealMaterial("wall", "plaster", wallTex, wallN,
                 new Color(1.45f, 1.38f, 1.22f), 0.06f, 0f,
-                new Vector2(3f, 2f), 1.2f);
+                new Vector2(4.5f, 3f), 1.5f);
             MakeRealMaterial("brick", "brick", wallTex, wallN, Color.white, 0.06f, 0f,
-                new Vector2(2f, 3f), 1.5f);
+                new Vector2(3f, 4.5f), 1.8f);
             MakeRealMaterial("roof", "roof", roofTex, roofN,
                 new Color(1.35f, 1.05f, 0.85f), 0.18f, 0f,
-                new Vector2(5f, 3f), 1.7f);
-            MakeMaterial("leaf", leafTex, MakeNormalMap("FolhaN", 128, (u, v) => Fbm(u * 40f + 77f, v * 40f, 3), 1.8f), Color.white, 0.05f, 0f, new Vector2(6f, 6f));
-            MakeMaterial("leafPalm", leafTex, null, new Color(0.85f, 1.05f, 0.80f), 0.05f, 0f, new Vector2(2f, 1f));
-            MakeMaterial("bark", barkTex, barkN, Color.white, 0.05f, 0f, new Vector2(1.5f, 3f));
+                new Vector2(7f, 4.5f), 2f);
+            MakeMaterial("leaf", leafTex, MakeNormalMap("FolhaN", 128, (u, v) => Fbm(u * 40f + 77f, v * 40f, 3), 1.8f), Color.white, 0.05f, 0f, new Vector2(9f, 9f));
+            MakeMaterial("leafPalm", leafTex, null, new Color(0.85f, 1.05f, 0.80f), 0.05f, 0f, new Vector2(3f, 1.5f));
+            MakeMaterial("bark", barkTex, barkN, Color.white, 0.05f, 0f, new Vector2(2f, 4f));
             // Estrada: asfalto real gasto (worn_asphalt), escuro como na referencia.
             MakeRealMaterial("asphalt", "asphalt", asphaltTex, asphaltN,
-                new Color(0.42f, 0.46f, 0.55f), 0.10f, 0f, new Vector2(2f, 4f), 1.6f);
+                new Color(0.38f, 0.42f, 0.50f), 0.10f, 0f, new Vector2(3f, 6f), 1.9f);
 
             waterMaterial = MakeMaterial("water", waterTex, waterN,
                 new Color(0.75f, 0.95f, 1f, 0.82f), 0.85f, 0.1f, new Vector2(40f, 40f));
@@ -1220,15 +1220,15 @@ namespace BattleClubs
                     return new Color(s, s, s);
                 });
             terrainMat.SetTexture("_DetailAlbedoMap", detail);
-            terrainMat.SetTextureScale("_DetailAlbedoMap", new Vector2(110f, 110f));
+            terrainMat.SetTextureScale("_DetailAlbedoMap", new Vector2(150f, 150f));
             terrainMat.EnableKeyword("_DETAIL_MULX2");
             Texture2D grassBump = LoadRealTexture("grass_nor");
             if (grassBump != null)
             {
                 terrainMat.SetTexture("_BumpMap", grassBump);
                 // UV0 do terreno cobre a ilha inteira: repetir ~a cada 4-5 m.
-                terrainMat.SetTextureScale("_BumpMap", new Vector2(110f, 110f));
-                terrainMat.SetFloat("_BumpScale", 0.9f);
+                terrainMat.SetTextureScale("_BumpMap", new Vector2(150f, 150f));
+                terrainMat.SetFloat("_BumpScale", 1.3f);
                 terrainMat.EnableKeyword("_NORMALMAP");
             }
             materials["terrain"] = terrainMat;
