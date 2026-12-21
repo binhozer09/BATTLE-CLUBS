@@ -1313,8 +1313,8 @@ namespace BattleClubs
                 "N", styleCenter);
 
             // Vivos e eliminacoes sob o minimapa
-            DrawRect(new Rect(58f, 222f, 210f, 40f), new Color(0f, 0f, 0f, 0.45f));
-            DrawShadowText(new Rect(72f, 226f, 196f, 34f),
+            DrawRect(new Rect(88f, 222f, 240f, 42f), new Color(0f, 0f, 0f, 0.65f));
+            DrawShadowText(new Rect(104f, 226f, 220f, 34f),
                 "Vivos: " + AliveCount() + "   Abates: " + kills, styleNormal);
 
             // ---- Bussola e zona (topo centro) ----
