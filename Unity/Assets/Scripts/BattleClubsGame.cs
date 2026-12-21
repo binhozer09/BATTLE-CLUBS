@@ -630,9 +630,12 @@ namespace BattleClubs
             {
                 float n = Fbm(u * 14f + 77f, v * 14f, 4);
                 float veins = Fbm(u * 60f, v * 60f, 2);
-                Color c = Color.Lerp(new Color(0.10f, 0.30f, 0.10f), new Color(0.30f, 0.52f, 0.18f),
-                    n * 0.75f + veins * 0.35f);
-                return c * (0.85f + Grain(u, v, 260f, 12f) * 0.3f);
+                Color c = Color.Lerp(new Color(0.05f, 0.22f, 0.06f), new Color(0.38f, 0.62f, 0.20f),
+                    n * 0.85f + veins * 0.45f);
+                float speck = Grain(u, v, 260f, 12f);
+                if (speck > 0.82f) c = Color.Lerp(c, new Color(0.55f, 0.75f, 0.30f), 0.6f);
+                if (speck < 0.18f) c *= 0.55f;
+                return c * (0.80f + speck * 0.4f);
             });
 
             // ---- Tronco ----
@@ -710,22 +713,25 @@ namespace BattleClubs
             MakeRealMaterial("woodDark", "wood", woodTex, woodN,
                 new Color(0.72f, 0.62f, 0.55f), 0.12f, 0f, new Vector2(2f, 2f), 1.3f);
             // Metal enferrujado: pouco metalico (ferrugem nao reflete como metal).
-            MakeRealMaterial("metal", "metal", metalTex, metalN, Color.white, 0.38f, 0.35f,
-                new Vector2(8f, 4f), 1.4f);
+            MakeRealMaterial("metal", "metal", metalTex, metalN,
+                new Color(1.25f, 0.88f, 0.68f), 0.30f, 0.05f,
+                new Vector2(10f, 5f), 1.6f);
             // Parede = reboco claro real; os clones coloridos (branco/azul/rosa)
             // tingem por cima. Tijolo real vai na chamine e detalhes.
-            MakeRealMaterial("wall", "plaster", wallTex, wallN, Color.white, 0.06f, 0f,
-                new Vector2(4f, 2.8f), 1.0f);
+            MakeRealMaterial("wall", "plaster", wallTex, wallN,
+                new Color(1.45f, 1.38f, 1.22f), 0.06f, 0f,
+                new Vector2(3f, 2f), 1.2f);
             MakeRealMaterial("brick", "brick", wallTex, wallN, Color.white, 0.06f, 0f,
                 new Vector2(2f, 3f), 1.5f);
-            MakeRealMaterial("roof", "roof", roofTex, roofN, Color.white, 0.18f, 0f,
-                new Vector2(6f, 4f), 1.5f);
-            MakeMaterial("leaf", leafTex, null, Color.white, 0.05f, 0f, new Vector2(3f, 3f));
+            MakeRealMaterial("roof", "roof", roofTex, roofN,
+                new Color(1.35f, 1.05f, 0.85f), 0.18f, 0f,
+                new Vector2(5f, 3f), 1.7f);
+            MakeMaterial("leaf", leafTex, MakeNormalMap("FolhaN", 128, (u, v) => Fbm(u * 40f + 77f, v * 40f, 3), 1.8f), Color.white, 0.05f, 0f, new Vector2(6f, 6f));
             MakeMaterial("leafPalm", leafTex, null, new Color(0.85f, 1.05f, 0.80f), 0.05f, 0f, new Vector2(2f, 1f));
             MakeMaterial("bark", barkTex, barkN, Color.white, 0.05f, 0f, new Vector2(1.5f, 3f));
             // Estrada: asfalto real gasto (worn_asphalt), escuro como na referencia.
             MakeRealMaterial("asphalt", "asphalt", asphaltTex, asphaltN,
-                new Color(0.95f, 0.97f, 1.0f), 0.10f, 0f, new Vector2(3f, 6f), 1.4f);
+                new Color(0.42f, 0.46f, 0.55f), 0.10f, 0f, new Vector2(2f, 4f), 1.6f);
 
             waterMaterial = MakeMaterial("water", waterTex, waterN,
                 new Color(0.75f, 0.95f, 1f, 0.82f), 0.85f, 0.1f, new Vector2(40f, 40f));
@@ -1163,27 +1169,30 @@ namespace BattleClubs
                     // Tint verde forte + mistura com verde saturado: a
                     // textura real (sparse_grass) e seca/amarelada e sem
                     // isso a ilha inteira parecia deserto no celular.
-                    grass = grassReal.GetPixelBilinear(gu, gv) *
-                        new Color(0.40f, 1.32f, 0.40f) * (0.85f + n * 0.35f);
-                    grass = Color.Lerp(grass,
-                        new Color(0.16f, 0.46f, 0.15f), 0.45f);
+                    // leafy_grass e bege claro (folha seca): usar so a
+                    // luminancia dela sobre verde saturado, senao a ilha
+                    // inteira vira areia bege no celular.
+                    Color sample = grassReal.GetPixelBilinear(gu, gv);
+                    float lum = 0.55f + (sample.r + sample.g + sample.b) / 3f;
+                    grass = Color.Lerp(new Color(0.10f, 0.38f, 0.10f),
+                        new Color(0.24f, 0.58f, 0.16f), n) * lum;
                     sand = sandReal.GetPixelBilinear(gu, gv) * (0.92f + n * 0.16f);
                 }
                 Color dirt = new Color(0.50f, 0.38f, 0.24f);
                 Color rock = new Color(0.48f, 0.47f, 0.45f);
                 Color c = grass;
-                c = Color.Lerp(sand, c, Mathf.SmoothStep(-0.2f, 0.9f, h)); // areia so na praia
-                if (h < 0.35f) c = Color.Lerp(new Color(0.55f, 0.50f, 0.36f), sand,
-                    Mathf.SmoothStep(-1.5f, 0.35f, h));
+                c = Color.Lerp(sand, c, Mathf.SmoothStep(-0.55f, 0.05f, h)); // areia so faixa estreita da praia
+                if (h < -0.1f) c = Color.Lerp(new Color(0.55f, 0.50f, 0.36f), sand,
+                    Mathf.SmoothStep(-1.5f, -0.1f, h));
                 // Caminho principal: curva suave da vila (z=40) ate a praia (z=-170)
                 float pathX = Mathf.Sin(z * 0.018f) * 14f + 2f;
                 float pathDist = Mathf.Abs(x - pathX);
                 if (z > -46f && z < 185f)
-                    c = Color.Lerp(dirt, c, Mathf.SmoothStep(2.6f, 5.2f, pathDist));
+                    c = Color.Lerp(Color.Lerp(dirt, grass, 0.55f), c, Mathf.SmoothStep(1.4f, 3.2f, pathDist));
                 // Terreiro de terra batida da vila
                 float villageDist = Vector2.Distance(new Vector2(x, z), new Vector2(0f, -8f));
-                c = Color.Lerp(Color.Lerp(dirt, grass, 0.78f), c,
-                    Mathf.SmoothStep(10f, 24f, villageDist));
+                c = Color.Lerp(Color.Lerp(dirt, grass, 0.92f), c,
+                    Mathf.SmoothStep(6f, 14f, villageDist));
                 c = Color.Lerp(c, rock, Mathf.SmoothStep(1.1f, 2.4f, slope));
                 c = Color.Lerp(c, dirt, Mathf.SmoothStep(0.80f, 0.95f,
                     Fbm(x * 0.03f + 90f, z * 0.03f, 3)) * 0.25f);
@@ -1204,7 +1213,7 @@ namespace BattleClubs
             Texture2D detail = (grassDetail != null && !sampleRealGround) ? grassDetail
                 : MakeTexture("DetalheChao", 256, (u, v) =>
                 {
-                    float s = 0.42f + Fbm(u * 46f, v * 46f, 3) * 0.30f +
+                    float s = 0.34f + Fbm(u * 46f, v * 46f, 3) * 0.26f +
                               Grain(u, v, 256f, 14f) * 0.16f;
                     return new Color(s, s, s);
                 });
