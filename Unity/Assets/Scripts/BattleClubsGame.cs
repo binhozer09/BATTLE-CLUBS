@@ -272,7 +272,7 @@ namespace BattleClubs
             QualitySettings.shadowCascades = 2;
             QualitySettings.antiAliasing = 2;
             QualitySettings.vSyncCount = 0;
-            Random.InitState(20261221);
+            UnityEngine.Random.InitState(20261221);
         }
 
         void Start()
