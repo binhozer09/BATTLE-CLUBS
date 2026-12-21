@@ -345,6 +345,48 @@ namespace BattleClubs
             }
         }
 
+        // Faixa da rua: tinta branca GASTA, nada de branco chapado de prototipo.
+        // Textura procedural com manchas, rachaduras, grao e bordas irregulares
+        // que desbotam para o cinza do concreto rachado da rua.
+        Material WornDashMaterial()
+        {
+            Material existing;
+            if (materials.TryGetValue("roadDash", out existing)) return existing;
+            Texture2D tex = MakeTexture("FaixaGasta", 256, (u, v) =>
+            {
+                // Tinta envelhecida: branco amarelado sujo, variando por mancha.
+                float stain = Fbm(u * 6f + 17f, v * 6f, 4);
+                Color paint = Color.Lerp(new Color(0.72f, 0.70f, 0.62f),
+                    new Color(0.88f, 0.86f, 0.78f), stain);
+                // Desgaste: trechos onde a tinta sumiu e aparece o concreto.
+                float wear = SStep(0.52f, 0.78f, Fbm(u * 4f + 53f, v * 9f, 4));
+                Color road = Color.Lerp(new Color(0.42f, 0.42f, 0.41f),
+                    new Color(0.58f, 0.57f, 0.55f), Fbm(u * 14f, v * 14f, 3));
+                Color c = Color.Lerp(paint, road, wear * 0.85f);
+                // Rachaduras finas atravessando a faixa.
+                float crack = Mathf.Abs(Fbm(u * 7f + 91f, v * 7f, 3) - 0.5f);
+                if (crack < 0.008f) c *= 0.5f;
+                float crack2 = Mathf.Abs(Fbm(u * 13f + 7f, v * 13f, 2) - 0.5f);
+                if (crack2 < 0.006f) c *= 0.65f;
+                // Bordas irregulares: a tinta morre para o concreto nas laterais
+                // (u) e nas pontas (v), com recorte ruidoso em vez de linha reta.
+                float edgeNoise = (Fbm(u * 3f + 31f, v * 18f, 3) - 0.5f) * 0.22f;
+                float sideFade = SStep(0f, 0.16f, u + edgeNoise) *
+                                 SStep(1f, 0.84f, u + edgeNoise);
+                float endNoise = (Fbm(u * 18f + 5f, v * 3f, 3) - 0.5f) * 0.18f;
+                float endFade = SStep(0f, 0.10f, v + endNoise) *
+                                SStep(1f, 0.90f, v + endNoise);
+                c = Color.Lerp(road, c, sideFade * endFade);
+                // Grao de areia/poeira por cima de tudo.
+                float g = Grain(u, v, 320f, 23f);
+                if (g > 0.94f) c *= 0.7f;
+                return c * (0.90f + g * 0.20f);
+            });
+            Texture2D nrm = MakeNormalMap("FaixaGastaN", 128,
+                (u, v) => Fbm(u * 18f + 17f, v * 18f, 3) + Grain(u, v, 220f, 23f) * 0.3f, 1.2f);
+            return MakeMaterial("roadDash", tex, nrm, Color.white, 0.08f, 0f, Vector2.one);
+        }
+
         void BuildRoad(Vector3[] points, float width)
         {
             // Fita de asfalto subdividida seguindo a altura do terreno.
@@ -400,7 +442,7 @@ namespace BattleClubs
             mr.receiveShadows = true;
 
             // Faixa central tracejada
-            Material dashMat = PlainMaterial("roadDash", new Color(0.92f, 0.88f, 0.72f), 0.2f, 0f);
+            Material dashMat = WornDashMaterial();
             for (int seg = 0; seg < points.Length - 1; seg++)
             {
                 Vector3 a = points[seg];
@@ -458,15 +500,26 @@ namespace BattleClubs
             BuildTerrain();
             BuildRoads();
 
+            // Casa de bloco/tijolo com pintura colorida sobre o reboco limpo
+            // painted_plaster_wall (base ~0,65 neutra): tint >1 = cor viva
+            // de pintura, sem escurecer. Madeira NAO entra aqui: casa de
+            // madeira usa materials["woodHouse"] na cor natural.
             Material wallWhite = new Material(materials["wall"]);
-            wallWhite.color = new Color(1.55f, 1.48f, 1.30f);
+            wallWhite.color = new Color(1.58f, 1.55f, 1.48f);
             materials["wallWhite"] = wallWhite;
+            Material wallGreen = new Material(materials["wall"]);
+            wallGreen.color = new Color(0.72f, 1.45f, 0.78f);
+            materials["wallGreen"] = wallGreen;
             Material wallBlue = new Material(materials["wall"]);
-            wallBlue.color = new Color(0.95f, 1.25f, 1.55f);
+            wallBlue.color = new Color(0.62f, 0.95f, 1.60f);
             materials["wallBlue"] = wallBlue;
+            Material wallYellow = new Material(materials["wall"]);
+            wallYellow.color = new Color(1.65f, 1.35f, 0.55f);
+            materials["wallYellow"] = wallYellow;
             Material wallPink = new Material(materials["wall"]);
-            wallPink.color = new Color(1.55f, 1.12f, 0.98f);
+            wallPink.color = new Color(1.60f, 0.85f, 1.05f);
             materials["wallPink"] = wallPink;
+            Material woodHouse = materials["woodHouse"];
             Material barrelRust = new Material(materials["metal"]);
             barrelRust.color = new Color(0.62f, 0.50f, 0.42f);
             materials["barrelRust"] = barrelRust;
@@ -477,11 +530,11 @@ namespace BattleClubs
             // ---- Vila principal (composicao da referencia) ----
             BuildWarehouse(new Vector3(36f, 0f, -2f));                 // galpao a direita
             BuildHouse(new Vector3(-30f, 0f, -4f), 11f, 9f, 4.2f, false, wallWhite); // casa a esquerda
-            BuildHouse(new Vector3(-34f, 0f, 24f), 10f, 8.5f, 4f, true, wallPink);
+            BuildHouse(new Vector3(-34f, 0f, 24f), 10f, 8.5f, 4f, true, woodHouse); // madeira natural, tabuas horizontais
             BuildHouse(new Vector3(-14f, 0f, 46f), 9f, 8f, 3.8f, false, wallBlue);
-            BuildHouse(new Vector3(30f, 0f, 40f), 10f, 9f, 4.1f, true, wallWhite);
-            BuildHouse(new Vector3(58f, 0f, -26f), 9.5f, 8f, 3.9f, false, wallPink);
-            BuildHouse(new Vector3(-52f, 0f, -30f), 10f, 8f, 4f, true, wallBlue);
+            BuildHouse(new Vector3(30f, 0f, 40f), 10f, 9f, 4.1f, true, woodHouse, true); // madeira natural, tabuas verticais
+            BuildHouse(new Vector3(58f, 0f, -26f), 9.5f, 8f, 3.9f, false, wallGreen); // bloco pintado de verde
+            BuildHouse(new Vector3(-52f, 0f, -30f), 10f, 8f, 4f, true, wallYellow);
 
             // Antena parabolica na casa da esquerda
             float dishY = TerrainHeight(-30f, -4f);
@@ -513,14 +566,14 @@ namespace BattleClubs
 
             // ---- Outros povoados ----
             BuildHouse(new Vector3(78f, 0f, -72f), 10f, 9f, 4.2f, false, wallBlue);
-            BuildHouse(new Vector3(92f, 0f, -58f), 9f, 8f, 3.8f, true, wallWhite);
+            BuildHouse(new Vector3(92f, 0f, -58f), 9f, 8f, 3.8f, true, woodHouse, true);
             BuildHouse(new Vector3(-86f, 0f, -46f), 11f, 9f, 4.3f, false, wallPink);
-            BuildHouse(new Vector3(-72f, 0f, -62f), 9f, 8f, 3.8f, true, wallWhite);
-            BuildHouse(new Vector3(-64f, 0f, 86f), 10f, 8.5f, 4f, false, wallWhite);
-            BuildHouse(new Vector3(-48f, 0f, 98f), 9f, 8f, 3.8f, true, wallBlue);
+            BuildHouse(new Vector3(-72f, 0f, -62f), 9f, 8f, 3.8f, true, wallGreen);
+            BuildHouse(new Vector3(-64f, 0f, 86f), 10f, 8.5f, 4f, false, wallYellow);
+            BuildHouse(new Vector3(-48f, 0f, 98f), 9f, 8f, 3.8f, true, woodHouse);
             BuildHouse(new Vector3(88f, 0f, 78f), 10.5f, 9f, 4.2f, true, wallPink);
             BuildHouse(new Vector3(72f, 0f, 94f), 9f, 8f, 3.8f, false, wallWhite);
-            BuildHouse(new Vector3(6f, 0f, -122f), 9f, 7.5f, 3.7f, false, wallBlue);
+            BuildHouse(new Vector3(6f, 0f, -122f), 9f, 7.5f, 3.7f, false, woodHouse, true);
             BuildWarehouse(new Vector3(-96f, 0f, 38f));
 
             // Caixas/barris espalhados como cobertura
@@ -625,6 +678,9 @@ namespace BattleClubs
                     new Vector3(0f, Rand(0f, 360f), 0f), false);
             }
 
+            // Gramado balancando com o vento (shader GrassWind)
+            BuildWindGrass();
+
             // Nuvens e ilha distante no horizonte
             for (int i = 0; i < 13; i++)
             {
@@ -652,6 +708,216 @@ namespace BattleClubs
 
             // Agrupa geometria estatica para reduzir draw calls no celular.
             StaticBatchingUtility.Combine(worldRoot.gameObject);
+        }
+
+        // ---- Gramado que se mexe (vento) ----
+        // Milhares de touceiras cruzadas (3 quads a 60 graus) combinadas em
+        // malhas por chunk de 36 m: poucos draw calls, culling por chunk e
+        // fade por distancia no shader. Fora do worldRoot para o
+        // StaticBatchingUtility nao fundir tudo numa malha so.
+        static readonly Vector2[][] RoadSegments =
+        {
+            new[] { new Vector2(4f,-98f), new Vector2(4f,-42f), new Vector2(2f,-4f),
+                    new Vector2(0f,42f), new Vector2(-4f,96f), new Vector2(-2f,150f),
+                    new Vector2(6f,188f) },
+            new[] { new Vector2(-60f,-8f), new Vector2(-22f,-8f),
+                    new Vector2(18f,-8f), new Vector2(54f,-8f) },
+            new[] { new Vector2(0f,42f), new Vector2(42f,60f), new Vector2(80f,74f) },
+            new[] { new Vector2(0f,42f), new Vector2(-34f,66f), new Vector2(-60f,84f) },
+            new[] { new Vector2(-22f,-8f), new Vector2(-52f,-30f), new Vector2(-82f,-42f) },
+            new[] { new Vector2(18f,-8f), new Vector2(56f,-30f), new Vector2(80f,-64f) },
+        };
+
+        bool NearRoad(float x, float z, float margin)
+        {
+            var p = new Vector2(x, z);
+            for (int r = 0; r < RoadSegments.Length; r++)
+            {
+                Vector2[] pts = RoadSegments[r];
+                for (int i = 0; i + 1 < pts.Length; i++)
+                {
+                    Vector2 a = pts[i], b = pts[i + 1];
+                    Vector2 ab = b - a;
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                    if (Vector2.Distance(p, a + ab * t) < margin) return true;
+                }
+            }
+            return false;
+        }
+
+        // Textura procedural de laminas com alpha: feixes curvos afinando
+        // ate a ponta, quase brancos (o shader tinge base->topo).
+        Texture2D MakeGrassBladeTexture()
+        {
+            const int w = 128, h = 256;
+            var pixels = new Color[w * h]; // transparente
+            for (int blade = 0; blade < 30; blade++)
+            {
+                float baseX = Rand(0.06f, 0.94f) * w;
+                float lean = Rand(-26f, 26f);
+                float topY = Rand(0.62f, 1.0f) * h;
+                float halfWidth = Rand(2.6f, 4.2f);
+                float shade = Rand(0.72f, 1.05f);
+                for (int step = 0; step <= 40; step++)
+                {
+                    float t = step / 40f;
+                    float cx = baseX + lean * t * t;
+                    float cy = topY * t;
+                    float r = halfWidth * (1f - t * 0.92f);
+                    int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - r));
+                    int x1 = Mathf.Min(w - 1, Mathf.CeilToInt(cx + r));
+                    int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - r));
+                    int y1 = Mathf.Min(h - 1, Mathf.CeilToInt(cy + r));
+                    for (int y = y0; y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            float dx = x - cx, dy = (y - cy) * 0.6f;
+                            if (dx * dx + dy * dy > r * r) continue;
+                            float edge = 1f - Mathf.Abs(dx) / Mathf.Max(0.001f, r);
+                            var c = new Color(0.82f * shade, 0.98f * shade,
+                                0.70f * shade, 1f) * (0.75f + edge * 0.35f);
+                            c.a = 1f;
+                            if (pixels[y * w + x].a < 0.5f || c.g > pixels[y * w + x].g)
+                                pixels[y * w + x] = c;
+                        }
+                }
+            }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, true);
+            tex.name = "LaminasGrama";
+            tex.SetPixels(pixels);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.anisoLevel = 4;
+            tex.Apply(true, false);
+            return tex;
+        }
+
+        void BuildWindGrass()
+        {
+            Shader shader = Shader.Find("BattleClubs/GrassWind");
+            Material mat;
+            if (shader != null)
+            {
+                mat = new Material(shader);
+                mat.SetTexture("_MainTex", MakeGrassBladeTexture());
+            }
+            else
+            {
+                // Fallback sem balanco (shader removido do build): cutout
+                // Standard com a mesma textura, para nunca sumir o gramado.
+                mat = new Material(Shader.Find("Standard"));
+                mat.SetTexture("_MainTex", MakeGrassBladeTexture());
+                mat.SetFloat("_Mode", 1f); // Cutout
+                mat.SetFloat("_Cutoff", 0.42f);
+                mat.EnableKeyword("_ALPHATEST_ON");
+                mat.color = new Color(0.35f, 0.62f, 0.22f);
+            }
+            mat.name = "GramadoVento";
+
+            const float chunkSize = 36f;
+            const int targetTufts = 12000;
+            var chunks = new Dictionary<long, List<Vector3>>();
+            var chunkUvs = new Dictionary<long, List<Vector2>>();
+            var chunkCols = new Dictionary<long, List<Color>>();
+            var chunkTris = new Dictionary<long, List<int>>();
+
+            int placed = 0, guard = 0;
+            while (placed < targetTufts && guard++ < targetTufts * 4)
+            {
+                float x, z;
+                if (placed < targetTufts * 0.55f)
+                {
+                    // Densidade maior perto da vila/spawn.
+                    float ang = Rand(0f, Mathf.PI * 2f);
+                    float rad = Mathf.Sqrt(Rand(0f, 1f)) * 95f;
+                    x = Mathf.Cos(ang) * rad;
+                    z = -8f + Mathf.Sin(ang) * rad;
+                }
+                else
+                {
+                    float ang = Rand(0f, Mathf.PI * 2f);
+                    float rad = Mathf.Sqrt(Rand(0f, 1f)) * 198f;
+                    x = Mathf.Cos(ang) * rad;
+                    z = Mathf.Sin(ang) * rad;
+                }
+                float h = TerrainHeight(x, z);
+                if (h < 0.9f) continue;                    // praia/areia sem grama
+                if (NearBuilding(x, z, 1.2f)) continue;    // fora das casas
+                if (NearRoad(x, z, 4.6f)) continue;        // fora do asfalto
+                // Manchas naturais: clareiras onde o ruido e baixo.
+                if (Fbm(x * 0.02f + 55f, z * 0.02f, 3) < 0.34f && Rand(0f, 1f) < 0.8f)
+                    continue;
+
+                long key = ((long)Mathf.FloorToInt(x / chunkSize) << 32) |
+                           (uint)Mathf.FloorToInt(z / chunkSize);
+                List<Vector3> verts;
+                if (!chunks.TryGetValue(key, out verts))
+                {
+                    verts = new List<Vector3>();
+                    chunks[key] = verts;
+                    chunkUvs[key] = new List<Vector2>();
+                    chunkCols[key] = new List<Color>();
+                    chunkTris[key] = new List<int>();
+                }
+                List<Vector2> uvs = chunkUvs[key];
+                List<Color> cols = chunkCols[key];
+                List<int> tris = chunkTris[key];
+
+                float width = Rand(0.95f, 1.55f);
+                float height = Rand(0.55f, 1.05f);
+                float yaw = Rand(0f, Mathf.PI);
+                float tint = Rand(0.78f, 1.18f);
+                float warm = Rand(0f, 0.16f);
+                var col = new Color(tint, tint * (1f - warm * 0.4f),
+                    tint * (1f - warm), Rand(0f, 1f)); // alpha = fase do vento
+                var basePos = new Vector3(x, h - 0.04f, z);
+
+                for (int q = 0; q < 3; q++)
+                {
+                    float a = yaw + q * Mathf.PI / 3f;
+                    var side = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (width * 0.5f);
+                    int start = verts.Count;
+                    verts.Add(basePos - side);
+                    verts.Add(basePos + side);
+                    verts.Add(basePos - side + Vector3.up * height);
+                    verts.Add(basePos + side + Vector3.up * height);
+                    uvs.Add(new Vector2(0f, 0f));
+                    uvs.Add(new Vector2(1f, 0f));
+                    uvs.Add(new Vector2(0f, 1f));
+                    uvs.Add(new Vector2(1f, 1f));
+                    for (int k = 0; k < 4; k++) cols.Add(col);
+                    tris.Add(start); tris.Add(start + 2); tris.Add(start + 1);
+                    tris.Add(start + 1); tris.Add(start + 2); tris.Add(start + 3);
+                }
+                placed++;
+            }
+
+            Transform grassRoot = new GameObject("GramadoVento").transform;
+            foreach (KeyValuePair<long, List<Vector3>> entry in chunks)
+            {
+                var mesh = new Mesh();
+                mesh.name = "GramaChunk";
+                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.SetVertices(entry.Value);
+                mesh.SetUVs(0, chunkUvs[entry.Key]);
+                mesh.SetColors(chunkCols[entry.Key]);
+                mesh.SetTriangles(chunkTris[entry.Key], 0);
+                mesh.RecalculateBounds();
+                // Bounds folgados: o balanco desloca o topo alem da caixa.
+                Bounds b = mesh.bounds;
+                b.Expand(0.6f);
+                mesh.bounds = b;
+
+                GameObject go = new GameObject("GramaChunk");
+                go.transform.SetParent(grassRoot, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                MeshRenderer mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            Debug.Log("[BattleClubs] Gramado: " + placed + " touceiras em " +
+                chunks.Count + " chunks.");
         }
 
         bool NearBuilding(float x, float z, float margin)
@@ -1307,6 +1573,163 @@ namespace BattleClubs
         // =====================================================================
         // FISICA SIMPLES / COLISOES / VISADA
         // =====================================================================
+        // =====================================================================
+        // PEGADAS NA AREIA: decal procedural (sola escura com relevo via alpha
+        // + normal map), pool de 200, fade em ~20 s. So em terreno baixo
+        // (praia, h < 1.2); na grama/rua nao deixa marca.
+        // =====================================================================
+        const int FootprintPoolSize = 200;
+        const float FootprintLife = 20f;
+
+        // Forma da sola 0..1: antepe oval + calcanhar + arco estreito
+        // deslocado (o espelhamento diferencia pe esquerdo/direito).
+        static float FootprintShape(float u, float v)
+        {
+            float fore = EllipseDist(u, v, 0.50f, 0.70f, 0.30f, 0.26f);
+            float heel = EllipseDist(u, v, 0.50f, 0.20f, 0.24f, 0.17f);
+            float arch = EllipseDist(u, v, 0.62f, 0.45f, 0.15f, 0.20f);
+            float d = Mathf.Min(fore, Mathf.Min(heel, arch));
+            return SStep(1.05f, 0.72f, d); // borda suave
+        }
+
+        static float EllipseDist(float u, float v, float cx, float cy, float rx, float ry)
+        {
+            float dx = (u - cx) / rx;
+            float dy = (v - cy) / ry;
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
+
+        Material FootprintMaterial()
+        {
+            if (footprintMaterial != null) return footprintMaterial;
+            const int size = 128;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            tex.name = "Pegada";
+            Color[] pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float v = (float)y / size;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (float)x / size;
+                    float shape = FootprintShape(u, v);
+                    // Sulcos da sola: faixas transversais alternadas.
+                    float tread = 0.72f + 0.28f * Mathf.Sin(v * 46f);
+                    float grain = Grain(u, v, 260f, 41f);
+                    // Interior: areia seca clara prensada (aprovado: nao molhada).
+                    Color inside = new Color(0.62f, 0.52f, 0.38f) * (0.88f + grain * 0.24f);
+                    // Borda: areia empurrada para fora, mais clara (relevo).
+                    float rim = SStep(0.02f, 0.30f, shape) * SStep(0.85f, 0.45f, shape);
+                    Color c = Color.Lerp(new Color(0.78f, 0.68f, 0.50f), inside,
+                        SStep(0.25f, 0.75f, shape));
+                    float alpha = shape * tread * 0.88f + rim * 0.35f;
+                    pixels[y * size + x] = new Color(c.r, c.g, c.b, Mathf.Clamp01(alpha));
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Trilinear;
+            tex.anisoLevel = 8;
+            tex.Apply(true, false);
+            // Normal map: depressao da sola + sulcos (luz pega o relevo).
+            Texture2D nrm = MakeNormalMap("PegadaN", 128,
+                (u, v) => -FootprintShape(u, v) * (0.8f + 0.2f * Mathf.Sin(v * 46f)), 2.2f);
+            nrm.wrapMode = TextureWrapMode.Clamp;
+
+            Material m = new Material(Shader.Find("Standard"));
+            m.name = "footprint";
+            m.SetTexture("_MainTex", tex);
+            m.SetTexture("_BumpMap", nrm);
+            m.SetFloat("_BumpScale", 1.4f);
+            m.EnableKeyword("_NORMALMAP");
+            m.SetFloat("_Glossiness", 0.05f);
+            m.SetFloat("_Metallic", 0f);
+            // Transparente com fade (alpha da textura x alpha do _Color via
+            // MaterialPropertyBlock, sem clonar material por pegada).
+            m.SetFloat("_Mode", 3f);
+            m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetInt("_ZWrite", 0);
+            m.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+            m.DisableKeyword("_ALPHATEST_ON");
+            m.EnableKeyword("_ALPHABLEND_ON");
+            m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            footprintMaterial = m;
+            footprintBlock = new MaterialPropertyBlock();
+            return m;
+        }
+
+        Vector3 TerrainNormalAt(float x, float z)
+        {
+            const float e = 0.6f;
+            float hl = TerrainHeight(x - e, z), hr = TerrainHeight(x + e, z);
+            float hd = TerrainHeight(x, z - e), hu = TerrainHeight(x, z + e);
+            return new Vector3(hl - hr, 2f * e, hd - hu).normalized;
+        }
+
+        // Deixa uma pegada em pos andando na direcao dir (so na praia).
+        void SpawnFootprint(Vector3 pos, Vector3 dir, bool leftFoot)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.001f) return;
+            dir.Normalize();
+            Vector3 side = new Vector3(dir.z, 0f, -dir.x);
+            Vector3 footPos = pos + side * (leftFoot ? -0.11f : 0.11f);
+            float h = TerrainHeight(footPos.x, footPos.z);
+            if (h >= 1.2f) return; // grama/rua: sem marca
+
+            Footprint fp;
+            if (footprints.Count < FootprintPoolSize)
+            {
+                GameObject go = Part(fxRoot, "quad", FootprintMaterial(),
+                    Vector3.zero, Vector3.one, Vector3.zero, false);
+                go.name = "Pegada";
+                fp = new Footprint { Root = go, Renderer = go.GetComponent<MeshRenderer>() };
+                fp.Renderer.receiveShadows = false;
+                footprints.Add(fp);
+            }
+            else
+            {
+                fp = footprints[footprintCursor]; // recicla a mais antiga
+                footprintCursor = (footprintCursor + 1) % FootprintPoolSize;
+            }
+
+            Vector3 normal = TerrainNormalAt(footPos.x, footPos.z);
+            fp.Root.transform.position = new Vector3(footPos.x, h, footPos.z) + normal * 0.025f;
+            // Quad XY: +Z = normal do terreno, +Y (dedos, v=1) = direcao.
+            // scale.x negativo espelha o arco para o outro pe (Cull Off).
+            fp.Root.transform.rotation = Quaternion.LookRotation(normal, dir);
+            fp.Root.transform.localScale = new Vector3(leftFoot ? 0.17f : -0.17f, 0.34f, 1f);
+            fp.Life = FootprintLife;
+            fp.Root.SetActive(true);
+            SetFootprintAlpha(fp, 1f);
+        }
+
+        void SetFootprintAlpha(Footprint fp, float alpha)
+        {
+            footprintBlock.SetColor("_Color", new Color(1f, 1f, 1f, alpha));
+            fp.Renderer.SetPropertyBlock(footprintBlock);
+        }
+
+        void UpdateFootprints(float dt)
+        {
+            for (int i = 0; i < footprints.Count; i++)
+            {
+                Footprint fp = footprints[i];
+                if (fp.Life <= 0f) continue;
+                fp.Life -= dt;
+                if (fp.Life <= 0f)
+                {
+                    fp.Root.SetActive(false);
+                }
+                else if (fp.Life < 6f) // ultimos 6 s: fade suave
+                {
+                    SetFootprintAlpha(fp, fp.Life / 6f);
+                }
+            }
+        }
+
         Vector3 ForwardFromYaw(float yawDeg)
         {
             float r = yawDeg * Mathf.Deg2Rad;
