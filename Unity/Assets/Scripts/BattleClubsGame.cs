@@ -64,6 +64,14 @@ namespace BattleClubs
         public float Life;
     }
 
+    // Pegada na areia (decal em pool, some com fade).
+    public class Footprint
+    {
+        public GameObject Root;
+        public MeshRenderer Renderer;
+        public float Life;
+    }
+
     // Personagem humanoide arredondado montado com primitivas suaves de baixa
     // contagem de vertices (esferas/capsulas/cilindros proprios), com pivos de
     // ombro, cotovelo, quadril e joelho para animacao procedural de corrida.
@@ -153,6 +161,8 @@ namespace BattleClubs
         public string Name = "Bot";
         public float JumpOffset;
         public float VerticalVelocity;
+        public float StepAccum;   // distancia desde a ultima pegada
+        public bool LeftFoot;
     }
 
     public partial class BattleClubsGame : MonoBehaviour
@@ -192,6 +202,10 @@ namespace BattleClubs
         List<LootItem> loots = new List<LootItem>();
         List<Bot> bots = new List<Bot>();
         List<Tracer> tracers = new List<Tracer>();
+        List<Footprint> footprints = new List<Footprint>();
+        int footprintCursor;
+        Material footprintMaterial;
+        MaterialPropertyBlock footprintBlock;
         Transform worldRoot;
         Transform lootRoot;
         Transform fxRoot;
@@ -224,6 +238,8 @@ namespace BattleClubs
         float verticalVelocity;
         bool grounded = true;
         float playerSpeed01;
+        float playerStepAccum;    // distancia desde a ultima pegada
+        bool playerLeftFoot;
         int kills;
         int placement;
         float damageFlash;
@@ -688,27 +704,12 @@ namespace BattleClubs
             Texture2D waterN = MakeNormalMap("AguaN", 128,
                 (u, v) => Fbm(u * 9f + 60f, v * 9f, 4), 1.5f);
 
-            // ---- Asfalto das estradas: grao, manchas de oleo e remendos ----
-            Texture2D asphaltTex = HasRealTexture("asphalt_diff") ? null : MakeTexture("Asfalto", 256, (u, v) =>
-            {
-                float n = Fbm(u * 8f + 44f, v * 8f, 4);
-                Color c = Color.Lerp(new Color(0.16f, 0.16f, 0.17f),
-                    new Color(0.32f, 0.32f, 0.33f), n);
-                float oil = SStep(0.66f, 0.9f, Fbm(u * 3f + 71f, v * 3f, 3));
-                c = Color.Lerp(c, new Color(0.08f, 0.08f, 0.09f), oil * 0.65f);
-                float crack = Mathf.Abs(Fbm(u * 5f + 130f, v * 5f, 3) - 0.5f);
-                if (crack < 0.007f) c *= 0.45f;
-                float g = Grain(u, v, 340f, 15f);
-                if (g > 0.93f) c = Color.Lerp(c, new Color(0.62f, 0.62f, 0.60f), 0.7f);
-                return c * (0.88f + g * 0.24f);
-            });
-            Texture2D asphaltN = HasRealTexture("asphalt_nor") ? null : MakeNormalMap("AsfaltoN", 128,
-                (u, v) => Fbm(u * 16f + 44f, v * 16f, 3) + Grain(u, v, 200f, 15f) * 0.35f, 1.0f);
 
             // Materiais do mundo (reutilizados em tudo)
-            // Grama real detalhada (leafy_grass) com tint verde tropical.
+            // Grama real Grass001 (ambientCG, ja verde): tint quase neutro,
+            // so um realce. (O tint verde forte era para o leafy_grass bege.)
             MakeRealMaterial("grass", "grass", grassTex, grassN,
-                new Color(0.38f, 1.35f, 0.38f), 0.05f, 0f, new Vector2(180f, 180f), 1.4f);
+                new Color(0.95f, 1.14f, 0.85f), 0.05f, 0f, new Vector2(180f, 180f), 1.4f);
             MakeRealMaterial("sand", "sand", sandTex, sandN, Color.white, 0.08f, 0f,
                 new Vector2(80f, 80f), 1.2f);
             MakeMaterial("dirt", dirtTex, null, Color.white, 0.03f, 0f, new Vector2(18f, 18f));
@@ -724,26 +725,72 @@ namespace BattleClubs
             MakeRealMaterial("metal", "metal", metalTex, metalN,
                 new Color(1.25f, 0.88f, 0.68f), 0.22f, 0.05f,
                 new Vector2(14f, 7f), 1.9f);
-            // Parede = reboco claro real; os clones coloridos (branco/azul/rosa)
-            // tingem por cima. Tijolo real vai na chamine e detalhes.
+            // Casa de madeira: tabuas marrons naturais (weathered_brown_planks
+            // 2K baixado no CI como woodhouse_*), tint branco = cor de madeira
+            // normal, SEM pintura colorida. Tiling para tabua de ~0,5 m.
+            MakeRealMaterial("woodHouse", "woodhouse", woodTex, woodN,
+                Color.white, 0.12f, 0f, new Vector2(2.5f, 1.6f), 1.8f);
+            // Casa de bloco/tijolo: reboco limpo painted_plaster_wall 2K
+            // (plaster_* no CI), base neutra clara; os clones coloridos
+            // (verde/azul/amarelo/rosa/branco) sao a pintura por cima.
+            // Tijolo real vai na chamine e detalhes.
             MakeRealMaterial("wall", "plaster", wallTex, wallN,
                 new Color(1.45f, 1.38f, 1.22f), 0.06f, 0f,
-                new Vector2(4.5f, 3f), 1.5f);
+                new Vector2(5f, 3.3f), 1.9f);
+            // Faixa da base da parede: mesmo reboco, tingido de terra/umidade,
+            // para a casa nao parecer uma caixa limpa flutuando no terreno.
+            MakeRealMaterial("wallBase", "plaster", wallTex, wallN,
+                new Color(0.74f, 0.69f, 0.57f), 0.05f, 0f,
+                new Vector2(5f, 0.8f), 2.2f);
             MakeRealMaterial("brick", "brick", wallTex, wallN, Color.white, 0.06f, 0f,
                 new Vector2(3f, 4.5f), 1.8f);
+            // Telha de barro com relevo bem forte: o normal map real precisa
+            // aparecer de longe, nao virar uma mancha laranja lisa.
             MakeRealMaterial("roof", "roof", roofTex, roofN,
-                new Color(1.35f, 1.05f, 0.85f), 0.18f, 0f,
-                new Vector2(7f, 4.5f), 2f);
+                new Color(1.35f, 1.05f, 0.85f), 0.22f, 0f,
+                new Vector2(9f, 6f), 3.0f);
+            // Calcada em volta da casa: concreto rachado em escala de placa
+            // (o material "concrete" repete 9x e some na laje grande).
+            MakeRealMaterial("sidewalk", "concrete", concreteTex, concreteN,
+                new Color(0.84f, 0.83f, 0.79f), 0.08f, 0f,
+                new Vector2(2.6f, 2.6f), 2.4f);
             MakeMaterial("leaf", leafTex, MakeNormalMap("FolhaN", 128, (u, v) => Fbm(u * 40f + 77f, v * 40f, 3), 1.8f), Color.white, 0.05f, 0f, new Vector2(9f, 9f));
             MakeMaterial("leafPalm", leafTex, null, new Color(0.85f, 1.05f, 0.80f), 0.05f, 0f, new Vector2(3f, 1.5f));
             MakeMaterial("bark", barkTex, barkN, Color.white, 0.05f, 0f, new Vector2(2f, 4f));
-            // Estrada: asfalto real gasto (worn_asphalt), escuro como na referencia.
-            MakeRealMaterial("asphalt", "asphalt", asphaltTex, asphaltN,
-                new Color(0.38f, 0.42f, 0.50f), 0.10f, 0f, new Vector2(3f, 6f), 1.9f);
+            // Estrada: concreto rachado claro (cracked_concrete 2K, surface
+            // "concrete") como na referencia -- nada de asfalto escuro.
+            // Tint cinza 0.75, tiling fino (UV da rua: u=largura, v=comprimento/7)
+            // e relevo forte para as rachaduras aparecerem.
+            MakeRealMaterial("asphalt", "concrete", concreteTex, concreteN,
+                new Color(0.75f, 0.75f, 0.75f), 0.08f, 0f, new Vector2(2f, 2f), 2.0f);
 
-            waterMaterial = MakeMaterial("water", waterTex, waterN,
-                new Color(0.75f, 0.95f, 1f, 0.82f), 0.85f, 0.1f, new Vector2(40f, 40f));
-            SetTransparent(waterMaterial, 0.82f);
+            // Agua realista: shader proprio (turquesa na beira, azul no
+            // fundo, espuma animada na costa, brilho do sol). Se o shader
+            // nao entrar no build, cai no material Standard de antes.
+            Shader waterShader = Shader.Find("BattleClubs/Water");
+            if (waterShader != null)
+            {
+                waterMaterial = new Material(waterShader);
+                // Foto real aerial_beach_01 (baixada no CI como water_*):
+                // base de cor/espuma das ondas. Sem ela, o shader usa
+                // so o turquesa por profundidade (fallback atual).
+                Texture2D beachDiff = LoadRealTexture("water_diff");
+                if (beachDiff != null)
+                {
+                    waterMaterial.SetTexture("_MainTex", beachDiff);
+                    waterMaterial.SetFloat("_PhotoStrength", 1f);
+                }
+                Texture2D beachNor = LoadRealTexture("water_nor");
+                if (beachNor != null)
+                    waterMaterial.SetTexture("_BumpMap", beachNor);
+                materials["water"] = waterMaterial;
+            }
+            else
+            {
+                waterMaterial = MakeMaterial("water", waterTex, waterN,
+                    new Color(0.75f, 0.95f, 1f, 0.82f), 0.85f, 0.1f, new Vector2(40f, 40f));
+                SetTransparent(waterMaterial, 0.82f);
+            }
 
             // Guardados para roupas/pele dos personagens
             materials["fabricTexHolder"] = MakeRealMaterial("fabricBase", "fabric",
@@ -753,7 +800,14 @@ namespace BattleClubs
 
             PlainMaterial("gunMetal", new Color(0.16f, 0.17f, 0.19f), 0.55f, 0.75f);
             PlainMaterial("gunGrip", new Color(0.25f, 0.18f, 0.12f), 0.2f, 0.1f);
-            PlainMaterial("glass", new Color(0.35f, 0.55f, 0.65f), 0.9f, 0.4f);
+            // Vidro escuro e refletivo: base quase preta azulada, brilho alto
+            // para pegar o reflexo do sol e um toque de ceu na emissao (sem
+            // isso, sem mapa de reflexo no cenario, o vidro vira preto fosco).
+            PlainMaterial("glass", new Color(0.05f, 0.10f, 0.14f), 0.96f, 0.85f);
+            materials["glass"].SetColor("_EmissionColor", new Color(0.10f, 0.17f, 0.23f));
+            materials["glass"].EnableKeyword("_EMISSION");
+            // Molduras, cantos, beiral e peitoris das casas.
+            PlainMaterial("trim", new Color(0.96f, 0.93f, 0.85f), 0.25f, 0f);
             PlainMaterial("white", new Color(0.95f, 0.95f, 0.93f), 0.3f, 0f);
             PlainMaterial("black", new Color(0.08f, 0.08f, 0.09f), 0.3f, 0f);
             PlainMaterial("redCross", new Color(0.85f, 0.12f, 0.12f), 0.3f, 0f);
@@ -1181,9 +1235,21 @@ namespace BattleClubs
                     // luminancia dela sobre verde saturado, senao a ilha
                     // inteira vira areia bege no celular.
                     Color sample = grassReal.GetPixelBilinear(gu, gv);
-                    float lum = 0.55f + (sample.r + sample.g + sample.b) / 3f;
-                    grass = Color.Lerp(new Color(0.10f, 0.38f, 0.10f),
-                        new Color(0.24f, 0.58f, 0.16f), n) * lum;
+                    if (sample.g > sample.r)
+                    {
+                        // Grass001 (ambientCG) ja e verde de verdade: usar a
+                        // cor real da foto, so realcada e variada por mancha.
+                        grass = new Color(sample.r * 1.05f, sample.g * 1.22f,
+                            sample.b * 0.95f) * (0.88f + n * 0.28f);
+                    }
+                    else
+                    {
+                        // Fallback leafy_grass bege: so a luminancia sobre
+                        // verde saturado, senao a ilha vira areia bege.
+                        float lum = 0.55f + (sample.r + sample.g + sample.b) / 3f;
+                        grass = Color.Lerp(new Color(0.10f, 0.38f, 0.10f),
+                            new Color(0.24f, 0.58f, 0.16f), n) * lum;
+                    }
                     sand = sandReal.GetPixelBilinear(gu, gv) * (0.92f + n * 0.16f);
                 }
                 Color dirt = new Color(0.50f, 0.38f, 0.24f);
@@ -1314,7 +1380,8 @@ namespace BattleClubs
             return mesh;
         }
 
-        void BuildHouse(Vector3 center, float w, float d, float h, bool rotate90, Material wallMat)
+        void BuildHouse(Vector3 center, float w, float d, float h, bool rotate90, Material wallMat,
+            bool verticalBoards = false)
         {
             float baseY = TerrainHeight(center.x, center.z);
             Transform root = new GameObject("Casa").transform;
@@ -1322,16 +1389,87 @@ namespace BattleClubs
             root.position = new Vector3(center.x, baseY, center.z);
             root.rotation = Quaternion.Euler(0f, rotate90 ? 90f : 0f, 0f);
 
-            // Fundacao de concreto e paredes
+            // Calcada de concreto rachado em volta da casa inteira, avancando
+            // mais na frente para receber a varanda e os degraus.
+            StaticPart(root, "box", materials["sidewalk"], new Vector3(0f, 0.06f, 0.7f),
+                new Vector3(w + 3.2f, 0.24f, d + 4.6f), Vector3.zero, false);
+            // Fundacao e paredes
             StaticPart(root, "box", materials["concrete"], new Vector3(0f, 0.25f, 0f),
-                new Vector3(w + 0.8f, 0.5f, d + 0.8f), Vector3.zero, false);
+                new Vector3(w + 0.5f, 0.5f, d + 0.5f), Vector3.zero, false);
             StaticPart(root, "box", wallMat, new Vector3(0f, h * 0.5f + 0.4f, 0f),
                 new Vector3(w, h, d), Vector3.zero, true);
-            // Telhado de telha com beiral
+
+            // Casa de madeira: cor natural, cantos/base em madeira escura
+            // (nada de reboco/pintura). Casa de bloco: reboco pintado com
+            // faixa de umidade e moldura clara.
+            bool isWoodHouse = wallMat.name == "woodHouse";
+            Material baseMat = isWoodHouse ? materials["woodDark"] : materials["wallBase"];
+            Material cornerMat = isWoodHouse ? materials["woodDark"] : materials["trim"];
+
+            // Tabuas verticais (board-and-batten): ripas verticais de madeira
+            // sobre as tabuas horizontais da textura, nas 4 paredes.
+            if (isWoodHouse && verticalBoards)
+            {
+                for (float x = -w * 0.5f + 0.45f; x < w * 0.5f; x += 0.9f)
+                for (int sz = -1; sz <= 1; sz += 2)
+                    StaticPart(root, "box", materials["woodDark"],
+                        new Vector3(x, h * 0.5f + 0.4f, sz * (d * 0.5f + 0.04f)),
+                        new Vector3(0.16f, h, 0.08f), Vector3.zero, false);
+                for (float z = -d * 0.5f + 0.45f; z < d * 0.5f; z += 0.9f)
+                for (int sx = -1; sx <= 1; sx += 2)
+                    StaticPart(root, "box", materials["woodDark"],
+                        new Vector3(sx * (w * 0.5f + 0.04f), h * 0.5f + 0.4f, z),
+                        new Vector3(0.08f, h, 0.16f), Vector3.zero, false);
+            }
+
+            // Faixa manchada na base das 4 paredes (terra/umidade do chao)
+            for (int sz = -1; sz <= 1; sz += 2)
+            {
+                StaticPart(root, "box", baseMat,
+                    new Vector3(0f, 0.72f, sz * (d * 0.5f + 0.035f)),
+                    new Vector3(w + 0.14f, 0.78f, 0.14f), Vector3.zero, false);
+                StaticPart(root, "box", baseMat,
+                    new Vector3(sz * (w * 0.5f + 0.035f), 0.72f, 0f),
+                    new Vector3(0.14f, 0.78f, d + 0.14f), Vector3.zero, false);
+            }
+            // Cantos com pilastra clara e faixa sob o beiral: quebram a
+            // silhueta de caixa quadrada da parede lisa.
+            for (int sx = -1; sx <= 1; sx += 2)
+            for (int sz = -1; sz <= 1; sz += 2)
+            {
+                StaticPart(root, "box", cornerMat,
+                    new Vector3(sx * (w * 0.5f - 0.02f), h * 0.5f + 0.4f, sz * (d * 0.5f - 0.02f)),
+                    new Vector3(0.30f, h, 0.30f), Vector3.zero, false);
+            }
+            for (int sz = -1; sz <= 1; sz += 2)
+            {
+                StaticPart(root, "box", cornerMat,
+                    new Vector3(0f, h + 0.18f, sz * (d * 0.5f + 0.03f)),
+                    new Vector3(w + 0.12f, 0.28f, 0.14f), Vector3.zero, false);
+                StaticPart(root, "box", cornerMat,
+                    new Vector3(sz * (w * 0.5f + 0.03f), h + 0.18f, 0f),
+                    new Vector3(0.14f, 0.28f, d + 0.12f), Vector3.zero, false);
+            }
+
+            // Fechamento triangular das empenas na cor da parede (o prisma do
+            // telhado e maior e cobre as aguas; so as pontas aparecem).
+            GameObject gable = new GameObject("Empena");
+            gable.transform.SetParent(root, false);
+            gable.transform.localPosition = new Vector3(0f, h + 0.35f, 0f);
+            gable.transform.localScale = new Vector3(w, h * 0.85f, d);
+            gable.isStatic = true;
+            MeshFilter gmf = gable.AddComponent<MeshFilter>();
+            gmf.sharedMesh = meshes["prism"];
+            MeshRenderer gmr = gable.AddComponent<MeshRenderer>();
+            gmr.sharedMaterial = wallMat;
+            gmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            gmr.receiveShadows = true;
+
+            // Telhado de telha com beiral sobrando 1,2 m para cada lado
             GameObject roof = new GameObject("Telhado");
             roof.transform.SetParent(root, false);
             roof.transform.localPosition = new Vector3(0f, h + 0.35f, 0f);
-            roof.transform.localScale = new Vector3(w + 1.4f, h * 0.85f, d + 1.4f);
+            roof.transform.localScale = new Vector3(w + 2.4f, h * 0.9f, d + 2.4f);
             roof.isStatic = true;
             MeshFilter rmf = roof.AddComponent<MeshFilter>();
             rmf.sharedMesh = meshes["prism"];
@@ -1339,45 +1477,87 @@ namespace BattleClubs
             rmr.sharedMaterial = materials["roof"];
             rmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             rmr.receiveShadows = true;
-            // Cumeeira
-            StaticPart(root, "cylinder", materials["roof"], new Vector3(0f, h + 0.35f + h * 0.42f, 0f),
-                new Vector3(0.35f, d + 1.4f, 0.35f), new Vector3(90f, 0f, 0f), true);
-
-            // Porta e janelas (frente +Z local)
-            StaticPart(root, "box", materials["woodDark"], new Vector3(-w * 0.22f, 1.45f, d * 0.5f + 0.06f),
-                new Vector3(1.1f, 2.5f, 0.12f), Vector3.zero, false);
-            StaticPart(root, "sphereLow", materials["gunMetal"], new Vector3(-w * 0.22f + 0.38f, 1.45f, d * 0.5f + 0.16f),
-                new Vector3(0.12f, 0.12f, 0.12f), Vector3.zero, false);
-            AddWindow(root, new Vector3(w * 0.26f, 2.1f, d * 0.5f + 0.05f), 0f);
-            AddWindow(root, new Vector3(-w * 0.5f - 0.05f, 2.1f, 0f), 90f);
-            AddWindow(root, new Vector3(w * 0.5f + 0.05f, 2.1f, -d * 0.2f), 90f);
-            AddWindow(root, new Vector3(w * 0.15f, 2.1f, -d * 0.5f - 0.05f), 0f);
-
-            // Varanda coberta na frente, degraus e chamine (vila tropical)
-            StaticPart(root, "box", materials["roof"], new Vector3(0f, 3.05f, d * 0.5f + 1.05f),
-                new Vector3(w * 0.72f, 0.16f, 2.3f), new Vector3(10f, 0f, 0f), true);
-            for (int sx = -1; sx <= 1; sx += 2)
-            {
-                StaticPart(root, "cylinder", materials["woodDark"],
-                    new Vector3(sx * w * 0.32f, 1.45f, d * 0.5f + 1.95f),
-                    new Vector3(0.20f, 2.9f, 0.20f), Vector3.zero, true);
-            }
-            StaticPart(root, "box", materials["concrete"], new Vector3(-w * 0.22f, 0.32f, d * 0.5f + 0.85f),
-                new Vector3(2.0f, 0.28f, 1.5f), Vector3.zero, false);
-            StaticPart(root, "box", materials["concrete"], new Vector3(-w * 0.22f, 0.12f, d * 0.5f + 1.45f),
-                new Vector3(2.3f, 0.24f, 1.1f), Vector3.zero, false);
-            StaticPart(root, "box", materials["brick"], new Vector3(w * 0.30f, h + 0.9f, -d * 0.18f),
-                new Vector3(0.85f, 2.0f, 0.85f), Vector3.zero, true);
-            StaticPart(root, "box", materials["concrete"], new Vector3(w * 0.30f, h + 1.95f, -d * 0.18f),
-                new Vector3(1.05f, 0.22f, 1.05f), Vector3.zero, false);
-            // Venezianas ao lado da janela da frente
+            // Cumeeira grossa acompanhando o beiral
+            StaticPart(root, "cylinder", materials["roof"], new Vector3(0f, h + 0.35f + h * 0.45f, 0f),
+                new Vector3(0.42f, d + 2.4f, 0.42f), new Vector3(90f, 0f, 0f), true);
+            // Testeira de madeira na borda das duas aguas
             for (int sx = -1; sx <= 1; sx += 2)
             {
                 StaticPart(root, "box", materials["woodDark"],
-                    new Vector3(w * 0.26f + sx * 0.92f, 2.1f, d * 0.5f + 0.07f),
-                    new Vector3(0.5f, 1.45f, 0.07f), Vector3.zero, false);
+                    new Vector3(sx * (w * 0.5f + 1.16f), h + 0.26f, 0f),
+                    new Vector3(0.18f, 0.34f, d + 2.4f), Vector3.zero, true);
+            }
+            // Tabuas inclinadas do beiral nas empenas (frente e fundo)
+            float slopeLen = Mathf.Sqrt(Mathf.Pow(w * 0.5f + 1.2f, 2f) + Mathf.Pow(h * 0.45f, 2f));
+            float slopeAng = Mathf.Atan2(h * 0.45f, w * 0.5f + 1.2f) * Mathf.Rad2Deg;
+            for (int sz = -1; sz <= 1; sz += 2)
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                StaticPart(root, "box", materials["woodDark"],
+                    new Vector3(sx * (w * 0.25f + 0.3f), h + 0.35f + h * 0.225f, sz * (d * 0.5f + 1.18f)),
+                    new Vector3(slopeLen, 0.22f, 0.14f),
+                    new Vector3(0f, 0f, -sx * slopeAng), true);
             }
 
+            // Porta com moldura clara, folha de madeira com paineis e macaneta
+            float doorX = -w * 0.22f;
+            StaticPart(root, "box", materials["trim"], new Vector3(doorX, 1.50f, d * 0.5f + 0.07f),
+                new Vector3(1.44f, 2.80f, 0.14f), Vector3.zero, false);
+            StaticPart(root, "box", materials["woodDark"], new Vector3(doorX, 1.45f, d * 0.5f + 0.11f),
+                new Vector3(1.12f, 2.52f, 0.16f), Vector3.zero, false);
+            StaticPart(root, "box", materials["wood"], new Vector3(doorX, 1.98f, d * 0.5f + 0.20f),
+                new Vector3(0.78f, 0.92f, 0.05f), Vector3.zero, false);
+            StaticPart(root, "box", materials["wood"], new Vector3(doorX, 0.88f, d * 0.5f + 0.20f),
+                new Vector3(0.78f, 0.92f, 0.05f), Vector3.zero, false);
+            StaticPart(root, "sphereLow", materials["gunMetal"], new Vector3(doorX + 0.40f, 1.45f, d * 0.5f + 0.24f),
+                new Vector3(0.13f, 0.13f, 0.13f), Vector3.zero, false);
+            // Soleira de concreto
+            StaticPart(root, "box", materials["sidewalk"], new Vector3(doorX, 0.24f, d * 0.5f + 0.30f),
+                new Vector3(1.7f, 0.16f, 0.65f), Vector3.zero, false);
+
+            // Janelas com moldura, vidro escuro, peitoril e venezianas
+            AddWindow(root, new Vector3(w * 0.26f, 2.1f, d * 0.5f + 0.05f), 0f);
+            AddWindow(root, new Vector3(-w * 0.5f - 0.05f, 2.1f, 0f), -90f);
+            AddWindow(root, new Vector3(w * 0.5f + 0.05f, 2.1f, -d * 0.2f), 90f);
+            AddWindow(root, new Vector3(w * 0.15f, 2.1f, -d * 0.5f - 0.05f), 180f);
+
+            // Varanda coberta: piso, telha inclinada, viga e pilares com
+            // base e capitel (vila tropical)
+            StaticPart(root, "box", materials["sidewalk"], new Vector3(0f, 0.28f, d * 0.5f + 1.15f),
+                new Vector3(w * 0.78f, 0.22f, 2.5f), Vector3.zero, false);
+            StaticPart(root, "box", materials["roof"], new Vector3(0f, 3.12f, d * 0.5f + 1.15f),
+                new Vector3(w * 0.84f, 0.18f, 2.7f), new Vector3(12f, 0f, 0f), true);
+            StaticPart(root, "box", materials["woodDark"], new Vector3(0f, 2.80f, d * 0.5f + 2.18f),
+                new Vector3(w * 0.78f, 0.22f, 0.22f), Vector3.zero, true);
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                StaticPart(root, "cylinder", materials["woodDark"],
+                    new Vector3(sx * w * 0.34f, 1.55f, d * 0.5f + 2.18f),
+                    new Vector3(0.26f, 2.35f, 0.26f), Vector3.zero, true);
+                StaticPart(root, "box", materials["trim"],
+                    new Vector3(sx * w * 0.34f, 0.48f, d * 0.5f + 2.18f),
+                    new Vector3(0.44f, 0.20f, 0.44f), Vector3.zero, false);
+                StaticPart(root, "box", materials["trim"],
+                    new Vector3(sx * w * 0.34f, 2.62f, d * 0.5f + 2.18f),
+                    new Vector3(0.44f, 0.18f, 0.44f), Vector3.zero, false);
+            }
+            // Degraus de concreto descendo da varanda para a calcada
+            StaticPart(root, "box", materials["sidewalk"], new Vector3(doorX, 0.16f, d * 0.5f + 2.65f),
+                new Vector3(2.4f, 0.32f, 0.8f), Vector3.zero, false);
+            StaticPart(root, "box", materials["sidewalk"], new Vector3(doorX, 0.07f, d * 0.5f + 3.15f),
+                new Vector3(2.7f, 0.14f, 0.8f), Vector3.zero, false);
+
+            // Chamine de tijolo com rufo, tampa e boca escura
+            StaticPart(root, "box", materials["brick"], new Vector3(w * 0.30f, h + 0.9f, -d * 0.18f),
+                new Vector3(0.85f, 2.0f, 0.85f), Vector3.zero, true);
+            StaticPart(root, "box", materials["concrete"], new Vector3(w * 0.30f, h + 1.12f, -d * 0.18f),
+                new Vector3(1.18f, 0.18f, 1.18f), Vector3.zero, false);
+            StaticPart(root, "box", materials["concrete"], new Vector3(w * 0.30f, h + 1.98f, -d * 0.18f),
+                new Vector3(1.08f, 0.20f, 1.08f), Vector3.zero, false);
+            StaticPart(root, "box", materials["black"], new Vector3(w * 0.30f, h + 2.12f, -d * 0.18f),
+                new Vector3(0.55f, 0.16f, 0.55f), Vector3.zero, false);
+
+            // Colisao inalterada: mesmo obstaculo de antes, loot intacto.
             float ow = rotate90 ? d : w;
             float od = rotate90 ? w : d;
             AddObstacle(new Vector3(center.x, baseY + h * 0.5f, center.z),
@@ -1390,14 +1570,29 @@ namespace BattleClubs
             win.SetParent(parent, false);
             win.localPosition = pos;
             win.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            StaticPart(win, "box", materials["woodDark"], Vector3.zero,
-                new Vector3(1.25f, 1.45f, 0.10f), Vector3.zero, false);
-            StaticPart(win, "box", materials["glass"], new Vector3(0f, 0f, 0.04f),
-                new Vector3(1.05f, 1.25f, 0.06f), Vector3.zero, false);
-            StaticPart(win, "box", materials["woodDark"], new Vector3(0f, 0f, 0.09f),
-                new Vector3(0.08f, 1.25f, 0.05f), Vector3.zero, false);
-            StaticPart(win, "box", materials["woodDark"], new Vector3(0f, 0f, 0.09f),
-                new Vector3(1.05f, 0.08f, 0.05f), Vector3.zero, false);
+            // Moldura externa clara, caixilho de madeira e vidro escuro
+            StaticPart(win, "box", materials["trim"], Vector3.zero,
+                new Vector3(1.46f, 1.66f, 0.12f), Vector3.zero, false);
+            StaticPart(win, "box", materials["woodDark"], new Vector3(0f, 0f, 0.03f),
+                new Vector3(1.28f, 1.48f, 0.14f), Vector3.zero, false);
+            StaticPart(win, "box", materials["glass"], new Vector3(0f, 0f, 0.08f),
+                new Vector3(1.08f, 1.28f, 0.07f), Vector3.zero, false);
+            // Travessas do caixilho sobre o vidro
+            StaticPart(win, "box", materials["woodDark"], new Vector3(0f, 0f, 0.13f),
+                new Vector3(0.08f, 1.28f, 0.05f), Vector3.zero, false);
+            StaticPart(win, "box", materials["woodDark"], new Vector3(0f, 0f, 0.13f),
+                new Vector3(1.08f, 0.08f, 0.05f), Vector3.zero, false);
+            // Peitoril saliente e verga
+            StaticPart(win, "box", materials["trim"], new Vector3(0f, -0.90f, 0.08f),
+                new Vector3(1.62f, 0.14f, 0.30f), Vector3.zero, false);
+            StaticPart(win, "box", materials["trim"], new Vector3(0f, 0.92f, 0.06f),
+                new Vector3(1.62f, 0.16f, 0.24f), Vector3.zero, false);
+            // Venezianas de madeira dos dois lados
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                StaticPart(win, "box", materials["woodDark"], new Vector3(sx * 0.98f, 0f, 0.02f),
+                    new Vector3(0.44f, 1.48f, 0.07f), Vector3.zero, false);
+            }
         }
 
     }
