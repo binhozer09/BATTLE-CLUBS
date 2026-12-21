@@ -36,10 +36,10 @@ public static class BattleClubsProjectSetup
     // sem cookie, sem expiracao). Tabela completa em TEXTURES_SOURCES.md.
     static readonly string[][] TextureFiles =
     {
-            new[] { "grass_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_diff_1k.jpg" },
-            new[] { "grass_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_nor_gl_1k.jpg" },
-            new[] { "grass_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_rough_1k.jpg" },
-            new[] { "grass_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sparse_grass/sparse_grass_ao_1k.jpg" },
+            new[] { "grass_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg" },
+            new[] { "grass_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_nor_gl_1k.jpg" },
+            new[] { "grass_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_rough_1k.jpg" },
+            new[] { "grass_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_ao_1k.jpg" },
             new[] { "sand_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_diff_1k.jpg" },
             new[] { "sand_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_nor_gl_1k.jpg" },
             new[] { "sand_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_rough_1k.jpg" },
@@ -48,6 +48,10 @@ public static class BattleClubsProjectSetup
             new[] { "concrete_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_nor_gl_1k.jpg" },
             new[] { "concrete_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_rough_1k.jpg" },
             new[] { "concrete_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_ao_1k.jpg" },
+            new[] { "asphalt_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_diff_1k.jpg" },
+            new[] { "asphalt_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_nor_gl_1k.jpg" },
+            new[] { "asphalt_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_rough_1k.jpg" },
+            new[] { "asphalt_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_ao_1k.jpg" },
             new[] { "wood_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_diff_1k.jpg" },
             new[] { "wood_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_nor_gl_1k.jpg" },
             new[] { "wood_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_rough_1k.jpg" },
