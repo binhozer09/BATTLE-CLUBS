@@ -630,7 +630,7 @@ namespace BattleClubs
             {
                 Transform cloud = new GameObject("Nuvem").transform;
                 cloud.SetParent(worldRoot, false);
-                cloud.position = new Vector3(Rand(-320f, 320f), Rand(75f, 115f), Rand(-340f, 220f));
+                cloud.position = new Vector3(Rand(-430f, 430f), Rand(135f, 190f), Rand(250f, 470f)); // altas e longe, sem cortar no topo da tela
                 int puffs = RandInt(3, 6);
                 for (int p = 0; p < puffs; p++)
                 {
@@ -1169,6 +1169,7 @@ namespace BattleClubs
                 bot.Weapon = Weapons[RandInt(0, Weapons.Length)];
                 bot.AmmoInMag = bot.Weapon.Magazine;
                 bot.Speed = Rand(4.1f, 5.3f);
+                bot.ShootCooldown = Rand(7f, 13f); // nao atira assim que a partida comeca
                 bot.MoveTarget = bot.Position;
                 bot.Rig = BuildCharacter(false, i + 1);
                 BuildGunModel(bot.Rig, bot.Weapon.Kind);
