@@ -108,6 +108,7 @@ public static class BattleClubsProjectSetup
                 e.Message + "); o jogo usara o fallback procedural.");
         }
 
+        EnsureShadersIncluded();
         CreateScene();
         Debug.Log("[BattleClubs] Cena pronta em " + ScenePath);
     }
@@ -153,6 +154,63 @@ public static class BattleClubsProjectSetup
             Debug.LogError("[BattleClubs] Build Android falhou: " + summary.result);
             EditorApplication.Exit(1);
         }
+    }
+
+    // O jogo cria todos os materiais em runtime com Shader.Find("Standard").
+    // Sem nenhum material asset referenciando esse shader, o Unity o remove
+    // do build (shader stripping), Shader.Find retorna null no celular e o
+    // Start quebra antes de criar camera/mundo: tela preta com HUD.
+    // Registrar em Always Included Shaders forca a inclusao no APK.
+    static void EnsureShadersIncluded()
+    {
+        string[] shaderNames =
+        {
+            "Standard",
+            "Standard (Specular setup)",
+            "Mobile/Diffuse",
+            "Unlit/Texture",
+            "Unlit/Color",
+            "Sprites/Default",
+            "UI/Default"
+        };
+        var graphicsSettings = AssetDatabase.LoadAllAssetsAtPath(
+            "ProjectSettings/GraphicsSettings.asset");
+        if (graphicsSettings == null || graphicsSettings.Length == 0)
+        {
+            Debug.LogWarning("[BattleClubs] GraphicsSettings nao encontrado; " +
+                "shaders nao registrados.");
+            return;
+        }
+        var serialized = new SerializedObject(graphicsSettings[0]);
+        SerializedProperty included =
+            serialized.FindProperty("m_AlwaysIncludedShaders");
+        if (included == null)
+        {
+            Debug.LogWarning("[BattleClubs] m_AlwaysIncludedShaders nao " +
+                "encontrado no GraphicsSettings.");
+            return;
+        }
+        foreach (string name in shaderNames)
+        {
+            Shader shader = Shader.Find(name);
+            if (shader == null) continue;
+            bool already = false;
+            for (int i = 0; i < included.arraySize; i++)
+            {
+                if (included.GetArrayElementAtIndex(i).objectReferenceValue == shader)
+                {
+                    already = true;
+                    break;
+                }
+            }
+            if (already) continue;
+            int index = included.arraySize;
+            included.InsertArrayElementAtIndex(index);
+            included.GetArrayElementAtIndex(index).objectReferenceValue = shader;
+            Debug.Log("[BattleClubs] Shader incluido no build: " + name);
+        }
+        serialized.ApplyModifiedProperties();
+        AssetDatabase.SaveAssets();
     }
 
     static void AutoGenerateIfSceneMissing()
