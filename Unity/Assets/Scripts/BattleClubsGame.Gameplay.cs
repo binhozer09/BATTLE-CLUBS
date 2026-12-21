@@ -306,6 +306,7 @@ namespace BattleClubs
 
             UpdateLootVisuals(dt);
             UpdateTracers(dt);
+            UpdateFootprints(dt);
             UpdateDrop(dt);
 
             if (state == GameState.Menu)
@@ -665,6 +666,18 @@ namespace BattleClubs
             playerRig.Root.transform.position = playerPos;
             playerRig.Root.transform.rotation = Quaternion.Euler(0f, playerYaw, 0f);
             playerRig.Animate(playerSpeed01, dt, aiming || inputMag < 0.1f);
+
+            // Pegadas na areia: uma a cada ~0,7 m andando no chao.
+            if (grounded && inputMag > 0.15f)
+            {
+                playerStepAccum += speed * inputMag * dt;
+                if (playerStepAccum >= 0.7f)
+                {
+                    playerStepAccum = 0f;
+                    SpawnFootprint(playerPos, moveDir, playerLeftFoot);
+                    playerLeftFoot = !playerLeftFoot;
+                }
+            }
             playerRig.Body.localScale = new Vector3(1f, crouching ? 0.74f : 1f, 1f);
 
             // Atirar
@@ -894,6 +907,15 @@ namespace BattleClubs
                     moveDir.Normalize();
                     float speed = bot.Speed * (speed01 > 0.9f ? 1.35f : 1f);
                     bot.Position += moveDir * speed * dt;
+                    // Pegadas dos bots so perto do jogador (pool e limitado).
+                    bot.StepAccum += speed * dt;
+                    if (bot.StepAccum >= 0.75f)
+                    {
+                        bot.StepAccum = 0f;
+                        if (Vector3.Distance(bot.Position, playerPos) < 70f)
+                            SpawnFootprint(bot.Position, moveDir, bot.LeftFoot);
+                        bot.LeftFoot = !bot.LeftFoot;
+                    }
                 }
                 bot.Position.y = TerrainHeight(bot.Position.x, bot.Position.z);
                 ResolveCollisions(ref bot.Position, 0.45f);
