@@ -1210,8 +1210,10 @@ namespace BattleClubs
             Texture2D grassDetail = LoadRealTexture("grass_diff");
             // Se a pintura ja amostrou a grama real, o detalhe procedural
             // sutil evita contraste dobrado; senao a grama real entra aqui.
-            Texture2D detail = (grassDetail != null && !sampleRealGround) ? grassDetail
-                : MakeTexture("DetalheChao", 256, (u, v) =>
+            // Detalhe SEMPRE procedural neutro: a textura real bege
+            // (leafy_grass) no _DetailAlbedoMap lavava a pintura verde
+            // e a ilha inteira voltava a parecer areia no celular.
+            Texture2D detail = MakeTexture("DetalheChao", 256, (u, v) =>
                 {
                     float s = 0.34f + Fbm(u * 46f, v * 46f, 3) * 0.26f +
                               Grain(u, v, 256f, 14f) * 0.16f;
