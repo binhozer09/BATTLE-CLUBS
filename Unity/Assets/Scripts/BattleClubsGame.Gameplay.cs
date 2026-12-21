@@ -216,6 +216,7 @@ namespace BattleClubs
         void DamagePlayer(float amount, string attacker)
         {
             if (state != GameState.Playing) return;
+            if (spawnProtection > 0f && attacker != "a zona segura") return;
             float absorbed = Mathf.Min(playerArmor, amount * 0.55f);
             playerArmor -= absorbed;
             playerHealth -= (amount - absorbed);
@@ -293,6 +294,7 @@ namespace BattleClubs
             if (killFeedTimer > 0f) killFeedTimer -= dt;
             if (damageFlash > 0f) damageFlash = Mathf.Max(0f, damageFlash - dt * 1.4f);
             if (hitmarkerTimer > 0f) hitmarkerTimer -= dt;
+            if (spawnProtection > 0f && state == GameState.Playing) spawnProtection -= dt;
 
             // Agua se movendo
             if (waterMaterial != null)
@@ -727,7 +729,7 @@ namespace BattleClubs
         {
             Vector3 forward = ForwardFromYaw(camYaw);
             float pitchRad = camPitch * Mathf.Deg2Rad;
-            float distance = 7.2f;
+            float distance = 5.4f; // camera mais perto: personagem maior na tela
             Vector3 head = playerPos + new Vector3(0f, crouching ? 1.28f : 1.72f, 0f);
             Vector3 right = new Vector3(forward.z, 0f, -forward.x);
             Vector3 desired = head - forward * (Mathf.Cos(pitchRad) * distance)
@@ -737,7 +739,7 @@ namespace BattleClubs
             if (desired.y < minY) desired.y = minY;
             camTransform.position = Vector3.Lerp(camTransform.position, desired,
                 1f - Mathf.Exp(-dt * 14f));
-            Vector3 look = head + forward * 9f + right * 0.55f +
+            Vector3 look = head + forward * 7f + right * 0.55f +
                            new Vector3(0f, -Mathf.Sin(pitchRad) * 3.2f, 0f);
             camTransform.LookAt(look);
         }
@@ -1275,7 +1277,7 @@ namespace BattleClubs
         void DrawHud(float w, float h)
         {
             // ---- Minimapa circular ----
-            Rect mapRect = new Rect(22f, 18f, 196f, 196f);
+            Rect mapRect = new Rect(58f, 18f, 196f, 196f); // margem p/ safe area (recorte da tela)
             DrawCircle(mapRect.center, 102f, new Color(0f, 0f, 0f, 0.45f));
             GUI.DrawTexture(mapRect, minimapTex);
             // Circulo da zona
@@ -1311,8 +1313,8 @@ namespace BattleClubs
                 "N", styleCenter);
 
             // Vivos e eliminacoes sob o minimapa
-            DrawRect(new Rect(22f, 222f, 196f, 40f), new Color(0f, 0f, 0f, 0.45f));
-            DrawShadowText(new Rect(34f, 226f, 180f, 34f),
+            DrawRect(new Rect(58f, 222f, 210f, 40f), new Color(0f, 0f, 0f, 0.45f));
+            DrawShadowText(new Rect(72f, 226f, 196f, 34f),
                 "Vivos: " + AliveCount() + "   Abates: " + kills, styleNormal);
 
             // ---- Bussola e zona (topo centro) ----
