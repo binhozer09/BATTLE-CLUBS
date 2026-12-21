@@ -108,7 +108,6 @@ public static class BattleClubsProjectSetup
                 e.Message + "); o jogo usara o fallback procedural.");
         }
 
-        EnsureShadersIncluded();
         EnsureStandardShaderInBuild();
         CreateScene();
         Debug.Log("[BattleClubs] Cena pronta em " + ScenePath);
