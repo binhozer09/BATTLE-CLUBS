@@ -317,6 +317,14 @@ namespace BattleClubs
         delegate Color TexPainter(float u, float v);
         delegate float HeightPainter(float u, float v);
 
+        // GLSL smoothstep(min,max,x): 0 abaixo de min, 1 acima de max (inverso se min>max).
+        // Mathf.SmoothStep interpola entre from/to -- NAO usar direto como smoothstep.
+        static float SStep(float min, float max, float x)
+        {
+            float t = Mathf.Clamp01((x - min) / (max - min));
+            return t * t * (3f - 2f * t);
+        }
+
         float Fbm(float x, float y, int octaves)
         {
             float sum = 0f, amp = 0.55f, freq = 1f, norm = 0f;
@@ -490,7 +498,7 @@ namespace BattleClubs
             {
                 float patch = Fbm(u * 6f + 10f, v * 6f + 10f, 4);
                 float blades = Fbm(u * 90f, v * 90f, 2);
-                float dry = Mathf.SmoothStep(0.62f, 0.85f, Fbm(u * 3f + 40f, v * 3f, 3));
+                float dry = SStep(0.62f, 0.85f, Fbm(u * 3f + 40f, v * 3f, 3));
                 Color lush = new Color(0.16f, 0.38f, 0.13f);
                 Color light = new Color(0.35f, 0.55f, 0.20f);
                 Color dryC = new Color(0.55f, 0.48f, 0.24f);
@@ -533,7 +541,7 @@ namespace BattleClubs
                 float crack = Mathf.Abs(Fbm(u * 5f + 90f, v * 5f, 3) - 0.5f);
                 Color c = Color.Lerp(new Color(0.30f, 0.30f, 0.31f), new Color(0.58f, 0.57f, 0.54f), n);
                 if (crack < 0.015f) c *= 0.45f;
-                float moss = Mathf.SmoothStep(0.6f, 0.8f, Fbm(u * 6f + 5f, v * 6f + 60f, 3));
+                float moss = SStep(0.6f, 0.8f, Fbm(u * 6f + 5f, v * 6f + 60f, 3));
                 c = Color.Lerp(c, new Color(0.22f, 0.38f, 0.16f), moss * 0.55f);
                 return c * (0.88f + Grain(u, v, 260f, 5f) * 0.24f);
             });
@@ -547,7 +555,7 @@ namespace BattleClubs
                 Color c = Color.Lerp(new Color(0.48f, 0.48f, 0.47f), new Color(0.68f, 0.67f, 0.64f), n);
                 float crack = Mathf.Abs(Fbm(u * 4f + 120f, v * 4f + 8f, 3) - 0.5f);
                 if (crack < 0.008f) c *= 0.5f;
-                float stain = Mathf.SmoothStep(0.65f, 0.9f, Fbm(u * 3f + 80f, v * 3f, 3));
+                float stain = SStep(0.65f, 0.9f, Fbm(u * 3f + 80f, v * 3f, 3));
                 c = Color.Lerp(c, new Color(0.36f, 0.34f, 0.30f), stain * 0.5f);
                 if (u < 0.012f || v < 0.012f) c *= 0.55f; // junta entre placas
                 return c * (0.90f + Grain(u, v, 300f, 6f) * 0.2f);
@@ -582,9 +590,9 @@ namespace BattleClubs
             {
                 float wave = Mathf.Sin(u * Mathf.PI * 24f) * 0.5f + 0.5f;
                 Color c = Color.Lerp(new Color(0.34f, 0.40f, 0.44f), new Color(0.55f, 0.62f, 0.66f), wave);
-                float rust = Mathf.SmoothStep(0.58f, 0.85f, Fbm(u * 6f + 15f, v * 6f + 44f, 4));
+                float rust = SStep(0.58f, 0.85f, Fbm(u * 6f + 15f, v * 6f + 44f, 4));
                 c = Color.Lerp(c, new Color(0.48f, 0.26f, 0.13f), rust * 0.75f);
-                float streak = Mathf.SmoothStep(0.7f, 0.95f, Fbm(u * 40f, v * 2f, 2));
+                float streak = SStep(0.7f, 0.95f, Fbm(u * 40f, v * 2f, 2));
                 c = Color.Lerp(c, new Color(0.40f, 0.24f, 0.14f), streak * rust * 0.6f);
                 if (v < 0.02f || v > 0.98f) c *= 0.6f;
                 return c;
@@ -597,7 +605,7 @@ namespace BattleClubs
             {
                 float n = Fbm(u * 8f + 51f, v * 8f, 4);
                 Color c = Color.Lerp(new Color(0.78f, 0.72f, 0.60f), new Color(0.88f, 0.83f, 0.72f), n);
-                float brickArea = Mathf.SmoothStep(0.68f, 0.8f, Fbm(u * 2.5f + 99f, v * 2.5f, 3));
+                float brickArea = SStep(0.68f, 0.8f, Fbm(u * 2.5f + 99f, v * 2.5f, 3));
                 float row = Mathf.Floor(v * 14f);
                 float offset = (row % 2f) * 0.5f;
                 float bx = (u * 6f + offset) % 1f;
@@ -605,7 +613,7 @@ namespace BattleClubs
                 Color brick = new Color(0.62f, 0.32f, 0.22f) * (0.85f + Grain(u, v, 200f, 10f) * 0.3f);
                 if (bx < 0.06f || by < 0.12f) brick = new Color(0.72f, 0.68f, 0.60f);
                 c = Color.Lerp(c, brick, brickArea);
-                float grime = Mathf.SmoothStep(0.25f, 0f, v);
+                float grime = SStep(0.25f, 0f, v);
                 c = Color.Lerp(c, new Color(0.42f, 0.40f, 0.34f), grime * 0.45f);
                 return c;
             });
@@ -686,7 +694,7 @@ namespace BattleClubs
                 float n = Fbm(u * 8f + 44f, v * 8f, 4);
                 Color c = Color.Lerp(new Color(0.16f, 0.16f, 0.17f),
                     new Color(0.32f, 0.32f, 0.33f), n);
-                float oil = Mathf.SmoothStep(0.66f, 0.9f, Fbm(u * 3f + 71f, v * 3f, 3));
+                float oil = SStep(0.66f, 0.9f, Fbm(u * 3f + 71f, v * 3f, 3));
                 c = Color.Lerp(c, new Color(0.08f, 0.08f, 0.09f), oil * 0.65f);
                 float crack = Mathf.Abs(Fbm(u * 5f + 130f, v * 5f, 3) - 0.5f);
                 if (crack < 0.007f) c *= 0.45f;
@@ -1082,14 +1090,14 @@ namespace BattleClubs
         float TerrainHeight(float x, float z)
         {
             float dist = Mathf.Sqrt(x * x + z * z);
-            float falloff = Mathf.SmoothStep(1f, 0.52f, dist / IslandRadius);
+            float falloff = Mathf.Lerp(1f, 0.52f, SStep(0f, 1f, dist / IslandRadius));
             float hills = Fbm(x * 0.011f + 31f, z * 0.011f + 7f, 4);
             float ridge = Mathf.Pow(Fbm(x * 0.006f + 80f, z * 0.006f, 3), 2f);
             float h = -2.6f + falloff * (3.4f + hills * 7.5f + ridge * 10f);
             for (int i = 0; i < FlatSpots.Length; i++)
             {
                 float d = Vector2.Distance(new Vector2(x, z), FlatSpots[i].Center);
-                float t = Mathf.SmoothStep(1f, 0.35f, d / FlatSpots[i].Radius);
+                float t = Mathf.Lerp(1f, 0.35f, SStep(0f, 1f, d / FlatSpots[i].Radius));
                 h = Mathf.Lerp(h, FlatSpots[i].Height, t * 0.92f);
             }
             return h;
@@ -1181,20 +1189,20 @@ namespace BattleClubs
                 Color dirt = new Color(0.50f, 0.38f, 0.24f);
                 Color rock = new Color(0.48f, 0.47f, 0.45f);
                 Color c = grass;
-                c = Color.Lerp(sand, c, Mathf.SmoothStep(-0.55f, 0.05f, h)); // areia so faixa estreita da praia
+                c = Color.Lerp(sand, c, SStep(-0.55f, 0.05f, h)); // areia so faixa estreita da praia
                 if (h < -0.1f) c = Color.Lerp(new Color(0.55f, 0.50f, 0.36f), sand,
-                    Mathf.SmoothStep(-1.5f, -0.1f, h));
+                    SStep(-1.5f, -0.1f, h));
                 // Caminho principal: curva suave da vila (z=40) ate a praia (z=-170)
                 float pathX = Mathf.Sin(z * 0.018f) * 14f + 2f;
                 float pathDist = Mathf.Abs(x - pathX);
                 if (z > -46f && z < 185f)
-                    c = Color.Lerp(Color.Lerp(dirt, grass, 0.55f), c, Mathf.SmoothStep(1.4f, 3.2f, pathDist));
+                    c = Color.Lerp(Color.Lerp(dirt, grass, 0.55f), c, SStep(1.4f, 3.2f, pathDist));
                 // Terreiro de terra batida da vila
                 float villageDist = Vector2.Distance(new Vector2(x, z), new Vector2(0f, -8f));
                 c = Color.Lerp(Color.Lerp(dirt, grass, 0.92f), c,
-                    Mathf.SmoothStep(6f, 14f, villageDist));
-                c = Color.Lerp(c, rock, Mathf.SmoothStep(1.1f, 2.4f, slope));
-                c = Color.Lerp(c, dirt, Mathf.SmoothStep(0.80f, 0.95f,
+                    SStep(6f, 14f, villageDist));
+                c = Color.Lerp(c, rock, SStep(1.1f, 2.4f, slope));
+                c = Color.Lerp(c, dirt, SStep(0.80f, 0.95f,
                     Fbm(x * 0.03f + 90f, z * 0.03f, 3)) * 0.25f);
                 return c * (0.92f + Grain(u, v, 512f, 13f) * 0.16f);
             });
