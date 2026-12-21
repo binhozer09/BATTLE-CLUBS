@@ -459,13 +459,13 @@ namespace BattleClubs
             BuildRoads();
 
             Material wallWhite = new Material(materials["wall"]);
-            wallWhite.color = new Color(1.02f, 0.98f, 0.92f);
+            wallWhite.color = new Color(1.55f, 1.48f, 1.30f);
             materials["wallWhite"] = wallWhite;
             Material wallBlue = new Material(materials["wall"]);
-            wallBlue.color = new Color(0.72f, 0.85f, 0.95f);
+            wallBlue.color = new Color(0.95f, 1.25f, 1.55f);
             materials["wallBlue"] = wallBlue;
             Material wallPink = new Material(materials["wall"]);
-            wallPink.color = new Color(1.0f, 0.82f, 0.74f);
+            wallPink.color = new Color(1.55f, 1.12f, 0.98f);
             materials["wallPink"] = wallPink;
             Material barrelRust = new Material(materials["metal"]);
             barrelRust.color = new Color(0.62f, 0.50f, 0.42f);
@@ -617,11 +617,11 @@ namespace BattleClubs
                 }
                 float h = TerrainHeight(x, z);
                 if (h < 1.0f || NearBuilding(x, z, 7f)) continue;
-                float s = Rand(0.7f, 1.7f);
+                float s = Rand(0.55f, 1.15f);
                 StaticPart(worldRoot, "sphereLow",
                     i % 3 == 0 ? materials["leafPalm"] : materials["leaf"],
-                    new Vector3(x, h + s * 0.22f, z),
-                    new Vector3(s, s * 0.55f, s),
+                    new Vector3(x, h + s * 0.14f, z),
+                    new Vector3(s, s * 0.38f, s),
                     new Vector3(0f, Rand(0f, 360f), 0f), false);
             }
 
