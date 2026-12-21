@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 // pronta para o builder compilar o APK em seguida.
 //
 // O que ele faz, nesta ordem:
-//   1) Baixa as texturas PBR reais CC0 (Poly Haven, 1K JPG) que faltam para
+//   1) Baixa as texturas PBR reais CC0 (Poly Haven, 2K JPG; rough 1K, nao usado em runtime) que faltam para
 //      Assets/Resources/Textures. O repositorio so carrega arquivos de
 //      texto, entao as imagens vem do CDN publico durante o build.
 //      Falha de download NUNCA aborta o build: loga aviso e segue, porque o
@@ -36,50 +36,50 @@ public static class BattleClubsProjectSetup
     // sem cookie, sem expiracao). Tabela completa em TEXTURES_SOURCES.md.
     static readonly string[][] TextureFiles =
     {
-            new[] { "grass_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg" },
-            new[] { "grass_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_nor_gl_1k.jpg" },
+            new[] { "grass_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_diff_2k.jpg" },
+            new[] { "grass_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_nor_gl_2k.jpg" },
             new[] { "grass_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_rough_1k.jpg" },
-            new[] { "grass_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_ao_1k.jpg" },
-            new[] { "sand_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_diff_1k.jpg" },
-            new[] { "sand_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_nor_gl_1k.jpg" },
+            new[] { "grass_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_ao_2k.jpg" },
+            new[] { "sand_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_01/sand_01_diff_2k.jpg" },
+            new[] { "sand_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_01/sand_01_nor_gl_2k.jpg" },
             new[] { "sand_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_rough_1k.jpg" },
-            new[] { "sand_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_ao_1k.jpg" },
-            new[] { "concrete_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_diff_1k.jpg" },
-            new[] { "concrete_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_nor_gl_1k.jpg" },
+            new[] { "sand_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_01/sand_01_ao_2k.jpg" },
+            new[] { "concrete_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cracked_concrete/cracked_concrete_diff_2k.jpg" },
+            new[] { "concrete_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cracked_concrete/cracked_concrete_nor_gl_2k.jpg" },
             new[] { "concrete_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_rough_1k.jpg" },
-            new[] { "concrete_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete/cracked_concrete_ao_1k.jpg" },
-            new[] { "asphalt_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_diff_1k.jpg" },
-            new[] { "asphalt_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_nor_gl_1k.jpg" },
+            new[] { "concrete_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cracked_concrete/cracked_concrete_ao_2k.jpg" },
+            new[] { "asphalt_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_asphalt/worn_asphalt_diff_2k.jpg" },
+            new[] { "asphalt_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_asphalt/worn_asphalt_nor_gl_2k.jpg" },
             new[] { "asphalt_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_rough_1k.jpg" },
-            new[] { "asphalt_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_ao_1k.jpg" },
-            new[] { "wood_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_diff_1k.jpg" },
-            new[] { "wood_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_nor_gl_1k.jpg" },
+            new[] { "asphalt_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_asphalt/worn_asphalt_ao_2k.jpg" },
+            new[] { "wood_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wooden_planks/wooden_planks_diff_2k.jpg" },
+            new[] { "wood_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wooden_planks/wooden_planks_nor_gl_2k.jpg" },
             new[] { "wood_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_rough_1k.jpg" },
-            new[] { "wood_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wooden_planks/wooden_planks_ao_1k.jpg" },
-            new[] { "metal_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_diff_1k.jpg" },
-            new[] { "metal_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_nor_gl_1k.jpg" },
+            new[] { "wood_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wooden_planks/wooden_planks_ao_2k.jpg" },
+            new[] { "metal_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_corrugated_iron/worn_corrugated_iron_diff_2k.jpg" },
+            new[] { "metal_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_corrugated_iron/worn_corrugated_iron_nor_gl_2k.jpg" },
             new[] { "metal_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_rough_1k.jpg" },
-            new[] { "metal_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_corrugated_iron/worn_corrugated_iron_ao_1k.jpg" },
-            new[] { "brick_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_diff_1k.jpg" },
-            new[] { "brick_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_nor_gl_1k.jpg" },
+            new[] { "metal_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_corrugated_iron/worn_corrugated_iron_ao_2k.jpg" },
+            new[] { "brick_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick_03/red_brick_03_diff_2k.jpg" },
+            new[] { "brick_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick_03/red_brick_03_nor_gl_2k.jpg" },
             new[] { "brick_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_rough_1k.jpg" },
-            new[] { "brick_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick_03/red_brick_03_ao_1k.jpg" },
-            new[] { "plaster_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg" },
-            new[] { "plaster_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_nor_gl_1k.jpg" },
+            new[] { "brick_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_brick_03/red_brick_03_ao_2k.jpg" },
+            new[] { "plaster_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_02/white_plaster_02_diff_2k.jpg" },
+            new[] { "plaster_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_02/white_plaster_02_nor_gl_2k.jpg" },
             new[] { "plaster_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_rough_1k.jpg" },
-            new[] { "plaster_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_ao_1k.jpg" },
-            new[] { "roof_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_diff_1k.jpg" },
-            new[] { "roof_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_1k.jpg" },
+            new[] { "plaster_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_02/white_plaster_02_ao_2k.jpg" },
+            new[] { "roof_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_diff_2k.jpg" },
+            new[] { "roof_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_2k.jpg" },
             new[] { "roof_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_rough_1k.jpg" },
-            new[] { "roof_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_ao_1k.jpg" },
-            new[] { "rock_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg" },
-            new[] { "rock_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_nor_gl_1k.jpg" },
+            new[] { "roof_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_roof_tiles_02/clay_roof_tiles_02_ao_2k.jpg" },
+            new[] { "rock_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_diff_2k.jpg" },
+            new[] { "rock_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_nor_gl_2k.jpg" },
             new[] { "rock_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_rough_1k.jpg" },
-            new[] { "rock_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_ao_1k.jpg" },
-            new[] { "fabric_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_380/hessian_380_diff_1k.jpg" },
-            new[] { "fabric_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_380/hessian_380_nor_gl_1k.jpg" },
+            new[] { "rock_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_ao_2k.jpg" },
+            new[] { "fabric_diff.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_380/hessian_380_diff_2k.jpg" },
+            new[] { "fabric_nor.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_380/hessian_380_nor_gl_2k.jpg" },
             new[] { "fabric_rough.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_380/hessian_380_rough_1k.jpg" },
-            new[] { "fabric_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_380/hessian_380_ao_1k.jpg" },
+            new[] { "fabric_ao.jpg", "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_380/hessian_380_ao_2k.jpg" },
     };
 
     static BattleClubsProjectSetup()
@@ -276,6 +276,17 @@ public static class BattleClubsProjectSetup
         string dir = Path.Combine(Application.dataPath, "Resources/Textures");
         if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
 
+        // Marcador de versao das texturas: sem ele, arquivos antigos (1K)
+        // seriam mantidos pelo "so baixa o que falta" e a troca para 2K
+        // nunca aconteceria num projeto ja gerado uma vez.
+        string marker = Path.Combine(dir, "textures_2k.version");
+        if (!File.Exists(marker))
+        {
+            foreach (string old in Directory.GetFiles(dir, "*.jpg"))
+                File.Delete(old);
+            File.WriteAllText(marker, "2k");
+        }
+
         try
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
@@ -345,7 +356,7 @@ public static class BattleClubsProjectSetup
             if (importer.sRGBTexture != isDiffuse) { importer.sRGBTexture = isDiffuse; changed = true; }
             if (importer.wrapMode != TextureWrapMode.Repeat) { importer.wrapMode = TextureWrapMode.Repeat; changed = true; }
             if (importer.filterMode != FilterMode.Trilinear) { importer.filterMode = FilterMode.Trilinear; changed = true; }
-            if (importer.anisoLevel != 6) { importer.anisoLevel = 6; changed = true; }
+            if (importer.anisoLevel != 8) { importer.anisoLevel = 8; changed = true; }
             if (!importer.mipmapEnabled) { importer.mipmapEnabled = true; changed = true; }
             // So grama/areia ficam legiveis na CPU: o jogo amostra os pixels
             // delas para pintar o terreno (blend grama/areia por altura).
@@ -357,16 +368,16 @@ public static class BattleClubsProjectSetup
                 changed = true;
             }
 
-            // Android: teto de 1024 (as texturas ja sao 1K) e formato
-            // automatico da plataforma (compressao padrao mobile).
+            // Android: teto de 2048 para aproveitar as texturas 2K e
+            // formato automatico da plataforma (compressao padrao mobile).
             TextureImporterPlatformSettings android =
                 importer.GetPlatformTextureSettings("Android");
-            if (!android.overridden || android.maxTextureSize != 1024 ||
+            if (!android.overridden || android.maxTextureSize != 2048 ||
                 android.format != TextureImporterFormat.Automatic)
             {
                 android.name = "Android";
                 android.overridden = true;
-                android.maxTextureSize = 1024;
+                android.maxTextureSize = 2048;
                 android.format = TextureImporterFormat.Automatic;
                 importer.SetPlatformTextureSettings(android);
                 changed = true;
